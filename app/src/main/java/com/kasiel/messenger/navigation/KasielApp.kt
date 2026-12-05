@@ -1,6 +1,8 @@
 package com.kasiel.messenger.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -17,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -30,15 +34,21 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kasiel.messenger.chat.ChatScreen
+import com.kasiel.messenger.core.data.auth.SessionState
+import com.kasiel.messenger.core.data.model.User
+import com.kasiel.messenger.core.designsystem.component.StatusBarIcons
 import com.kasiel.messenger.core.designsystem.theme.ThemeMode
+import com.kasiel.messenger.feature.auth.AuthRoute
 import com.kasiel.messenger.feature.contacts.ContactsRoute
 import com.kasiel.messenger.feature.conversations.ConversationsRoute
+import com.kasiel.messenger.feature.settings.ProfileRoute
 import com.kasiel.messenger.feature.settings.SettingsRoute
 
 object Routes {
     const val CONVERSATIONS = "conversations"
     const val CONTACTS = "contacts"
     const val SETTINGS = "settings"
+    const val PROFILE = "profile"
     const val CHAT = "chat/{id}/{name}"
 
     fun chat(id: String, name: String): String = "chat/$id/${Uri.encode(name)}"
@@ -56,9 +66,46 @@ private enum class Tab(
 
 @Composable
 fun KasielRoot(
+    session: SessionState,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    onSignOut: () -> Unit,
+) {
+    when (session) {
+        SessionState.Loading -> LoadingScreen()
+        SessionState.SignedOut -> AuthRoute()
+        is SessionState.SignedIn -> MainScaffold(
+            user = session.user,
+            themeMode = themeMode,
+            onThemeModeChange = onThemeModeChange,
+            versionName = versionName,
+            onSignOut = onSignOut,
+        )
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    val colors = MaterialTheme.colorScheme
+    StatusBarIcons(background = colors.background)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(color = colors.primary)
+    }
+}
+
+@Composable
+private fun MainScaffold(
+    user: User,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    versionName: String,
+    onSignOut: () -> Unit,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -97,10 +144,16 @@ fun KasielRoot(
             }
             composable(Routes.SETTINGS) {
                 SettingsRoute(
+                    user = user,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     versionName = versionName,
+                    onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                    onSignOut = onSignOut,
                 )
+            }
+            composable(Routes.PROFILE) {
+                ProfileRoute(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.CHAT,

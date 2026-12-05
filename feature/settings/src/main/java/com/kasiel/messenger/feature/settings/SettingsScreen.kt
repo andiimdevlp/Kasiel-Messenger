@@ -1,4 +1,4 @@
-package com.kasiel.messenger.feature.settings
+﻿package com.kasiel.messenger.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kasiel.messenger.core.data.model.User
 import com.kasiel.messenger.core.designsystem.component.KasielAvatar
 import com.kasiel.messenger.core.designsystem.component.StatusBarIcons
 import com.kasiel.messenger.core.designsystem.theme.ThemeMode
@@ -44,22 +45,31 @@ import com.kasiel.messenger.core.designsystem.theme.kasielElevation
 
 @Composable
 fun SettingsRoute(
+    user: User,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    onOpenProfile: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     SettingsScreen(
+        user = user,
         themeMode = themeMode,
         onThemeModeChange = onThemeModeChange,
         versionName = versionName,
+        onOpenProfile = onOpenProfile,
+        onSignOut = onSignOut,
     )
 }
 
 @Composable
 private fun SettingsScreen(
+    user: User,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    onOpenProfile: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     StatusBarIcons(background = colors.background)
@@ -96,21 +106,21 @@ private fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {}
+                    .clickable(onClick = onOpenProfile)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                KasielAvatar(letter = "L", color = Color(0xFFFF9F6B), size = 48.dp)
+                KasielAvatar(letter = user.initial, color = avatarColor(user), size = 48.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Lucas Silva",
+                        text = user.name,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
                     )
                     Text(
-                        text = "Olá, estou disponível",
+                        text = user.bio?.takeIf { it.isNotBlank() } ?: "Olá, estou disponível",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
@@ -205,7 +215,7 @@ private fun SettingsScreen(
             color = colors.error,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable {}
+                .clickable(onClick = onSignOut)
                 .padding(12.dp),
         )
 
@@ -315,4 +325,10 @@ private fun ThemePill(
             }
         }
     }
+}
+
+private fun avatarColor(user: User): Color {
+    val fallback = Color(0xFFFF9F6B)
+    val hex = user.colorHex ?: return fallback
+    return runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
 }

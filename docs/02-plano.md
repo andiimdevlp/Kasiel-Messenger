@@ -546,7 +546,7 @@ Branches: `main` protegida (PR + CI verde); `release/x.y` para estabilização (
 | Fase | Duração | Entrega | Critério de aceite |
 | --- | --- | --- | --- |
 | 0 — Fundação ✅ | concluída | repo, Docker, CI, v3.1 aplicado (tema/tokens/navegação), design system | app abre, navega, tema claro/escuro, CI verde |
-| 1 — Login e perfil | 1 semana | OTP contra o mock, refresh, perfil, contatos | login com `428310`, sessão persistida; troca de provedor isolada |
+| 1 — Login e perfil ✅ | concluída | OTP contra o mock, sessão cifrada, perfil, contatos | login com `428310`, sessão persistida; troca de provedor isolada |
 | 2 — Chat 1:1 | 2 semanas | home, conversa, texto, tempo real, offline, recibos | enviar/receber em modo avião, sem duplicar |
 | 3 — Mídia e grupos | 2 semanas | foto/doc/localização, grupos, enquete | upload com progresso, grupo com 3+ membros |
 | 4 — Push e polimento | 1,5 semana | FCM, inline reply, busca, PIN, ajustes | notificação com app fechado, resposta inline |

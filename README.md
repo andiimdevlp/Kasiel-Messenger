@@ -3,14 +3,14 @@
 Mensageiro Android nativo da família Kasiel. Kotlin + Jetpack Compose + Material 3, tema teal,
 offline-first e notificações em tempo real.
 
-> **Status:** Fase 0 concluída. O app compila, instala e navega (3 abas, chat placeholder, tema
-> claro/escuro). O design v3.2 está fechado e o ambiente Docker compila o projeto.
+> **Status:** Fases 0 e 1 concluídas. O app autentica por OTP contra o mock, restaura a sessão
+> cifrada ao abrir, busca contatos na API, edita o perfil e sai da conta. O design v3.2 está fechado.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
-- App: `app/` + `core/designsystem/` + `feature/*`
+- App: `app/` + `core/*` + `feature/*`
 
-![Home claro](docs/assets/fase0/home-light.png)
+![Login](docs/assets/fase1/01-login.png)
 
 ---
 
@@ -18,7 +18,8 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
-| [`docs/06-fase-0.md`](docs/06-fase-0.md) | o que foi construído, versões, verificações e pendências |
+| [`docs/07-fase-1.md`](docs/07-fase-1.md) | sessão, OTP, Keystore, contatos, perfil e verificações |
+| [`docs/06-fase-0.md`](docs/06-fase-0.md) | fundação: módulos, tema, navegação e Hilt |
 | [`docs/02-plano.md`](docs/02-plano.md) | escopo, arquitetura, backend, protocolo, roadmap |
 | [`docs/03-docker.md`](docs/03-docker.md) | mock REST/WebSocket e build Android em container |
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do layout v3 |
@@ -34,36 +35,38 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Requer JDK 17+ e Android SDK com platform 37.1 e build-tools 37.0.0.
 
-### No Docker
+### Mock API
 
 ```bash
-docker compose -f docker/compose.yaml --profile build run --rm android \
-  ./gradlew :app:assembleDebug --no-daemon
+docker compose -f docker/compose.yaml up -d api
+# ou, sem Docker:
+node docker/api/server.mjs
 ```
+
+O app de debug aponta para `http://10.0.2.2:8085/`. Login: qualquer telefone e código **428310**.
 
 ### Testes
 
 ```bash
-./gradlew :feature:conversations:testDebugUnitTest
+./gradlew testDebugUnitTest
 ```
 
-### Mock API (fase 1)
-
-```bash
-docker compose -f docker/compose.yaml up -d api
-curl http://localhost:8085/health
-```
+Cobre rede (MockWebServer), sessão (AuthRepository), contatos e filtros da home.
 
 ## Estrutura
 
 ```
 Kasiel-Messenger/
-├── app/                        # Application, MainActivity, NavHost, chat, Hilt
-├── core/designsystem/          # tokens, tipografia, formas, avatar, status bar
+├── app/                        # Application, MainActivity, NavHost, chat, Hilt, network
+├── core/
+│   ├── designsystem/           # tokens, tipografia, formas, avatar, status bar
+│   ├── network/                # Retrofit, OkHttp, DTOs, NetworkFactory
+│   └── data/                   # TokenStore (Keystore), AuthRepository, ContactsRepository
 ├── feature/
+│   ├── auth/                   # telefone + OTP
 │   ├── conversations/          # Home + ViewModel + teste
-│   ├── contacts/               # contatos (estático)
-│   └── settings/               # ajustes + seletor de tema
+│   ├── contacts/               # contatos da API
+│   └── settings/               # ajustes, perfil, seletor de tema
 ├── design/                     # v3.1, v3.2 e renders
 ├── docker/                     # mock API + builder Android (API 37.1)
 ├── docs/
@@ -84,5 +87,6 @@ Abertas: provedor de SMS, contatos, publicação e nome do pacote — ver
 
 ## Stack
 
-Kotlin · Compose · Material 3 · MVVM + StateFlow · Hilt · Retrofit/OkHttp (fase 1) · WebSocket ·
-FCM · Room · WorkManager · Navigation Compose · Coil · Photo Picker · Gradle KTS · **minSdk 26**.
+Kotlin · Compose · Material 3 · MVVM + StateFlow · Hilt · Retrofit/OkHttp · kotlinx.serialization ·
+WebSocket · FCM · Room · WorkManager · Navigation Compose · Coil · Photo Picker · Gradle KTS ·
+**minSdk 26**.

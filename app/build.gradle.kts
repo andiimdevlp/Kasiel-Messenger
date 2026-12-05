@@ -22,8 +22,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8085/\"")
         }
         release {
+            buildConfigField("String", "API_BASE_URL", "\"https://api.kasiel.app/\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -63,11 +65,15 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("com.squareup.okhttp3:logging-interceptor:5.5.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
     implementation("com.google.dagger:hilt-android:2.61")
     ksp("com.google.dagger:hilt-compiler:2.61")
 
     implementation(project(":core:designsystem"))
+    implementation(project(":core:network"))
+    implementation(project(":core:data"))
+    implementation(project(":feature:auth"))
     implementation(project(":feature:conversations"))
     implementation(project(":feature:contacts"))
     implementation(project(":feature:settings"))

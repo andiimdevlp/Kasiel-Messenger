@@ -1,4 +1,4 @@
-pluginManagement {
+﻿pluginManagement {
     repositories {
         google {
             content {
@@ -24,6 +24,9 @@ rootProject.name = "Kasiel-Messenger"
 
 include(":app")
 include(":core:designsystem")
+include(":core:network")
+include(":core:data")
+include(":feature:auth")
 include(":feature:conversations")
 include(":feature:contacts")
 include(":feature:settings")

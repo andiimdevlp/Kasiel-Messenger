@@ -390,6 +390,14 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, publicUser(me));
     }
 
+    // ---- contatos
+    if (req.method === 'GET' && url.pathname === '/v1/contacts') {
+      const items = [...state.users.values()]
+        .filter((user) => user.id !== me.id)
+        .map((user) => ({ ...publicUser(user), status: user.online ? 'online' : 'visto recentemente' }));
+      return sendJson(res, 200, { items });
+    }
+
     // ---- conversas
     if (req.method === 'GET' && url.pathname === '/v1/conversations') {
       const list = [...state.conversations.values()]

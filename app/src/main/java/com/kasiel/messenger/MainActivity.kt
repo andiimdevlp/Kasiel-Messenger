@@ -1,4 +1,4 @@
-﻿package com.kasiel.messenger
+package com.kasiel.messenger
 
 import android.app.Activity
 import android.os.Bundle
@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val mode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val session by viewModel.session.collectAsStateWithLifecycle()
             val darkTheme = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -46,9 +47,11 @@ class MainActivity : ComponentActivity() {
 
             KasielTheme(darkTheme = darkTheme) {
                 KasielRoot(
+                    session = session,
                     themeMode = mode,
                     onThemeModeChange = viewModel::setThemeMode,
                     versionName = viewModel.appInfo.versionName,
+                    onSignOut = viewModel::signOut,
                 )
             }
         }
