@@ -15,7 +15,7 @@ notificações, testes, CI e fases. A avaliação visual está em
 
 ### MVP (v1.0)
 
-- login por telefone + OTP;
+- login por telefone + OTP (mock em desenvolvimento);
 - perfil (nome, foto, bio);
 - conversa 1:1 e grupo, texto;
 - mídia: foto, documento, localização, contato;
@@ -30,7 +30,7 @@ notificações, testes, CI e fases. A avaliação visual está em
 ### Fora do MVP (decidido)
 
 - chamadas de voz/vídeo (o layout já respeita);
-- E2EE (decisão pendente — seção 8);
+- E2EE (adiada para a v2 — seção 8);
 - backup em nuvem;
 - multi-conta;
 - bots/canais;
@@ -46,20 +46,62 @@ notificações, testes, CI e fases. A avaliação visual está em
 
 ---
 
-## 2. Decisões pendentes (bloqueiam código)
+## 2. Decisões
 
-| # | Decisão | Opções | Recomendação |
+### 2.1 Fechadas
+
+| # | Decisão | Escolha | Consequência |
 | --- | --- | --- | --- |
-| D1 | **Backend** | Ktor próprio, Supabase, Firebase, terceiro | Ktor + Postgres + Redis + S3/MinIO, no mesmo Compose. Mantém Kotlin e dá controle de protocolo |
-| D2 | **E2EE** | TLS só; Signal Protocol; MLS | MVP com TLS + criptografia em repouso; schema preparado para `ciphertext`; E2EE na v2 |
-| D3 | **SMS** | Twilio, MessageBird, AWS SNS, Zenvia | Provedor com cobertura BR e preço por OTP; abstrair em interface |
-| D4 | **Huawei sem GMS** | ignorar, HMS Push, WebSocket em foreground | Se o público tem Huawei, FCM não entrega. Definir antes do push |
-| D5 | **Limite de grupo** | 256 / 512 / 1024 | 256 no MVP |
-| D6 | **Mídia** | 25 MB por arquivo; retenção indefinida | 25 MB, S3/MinIO, sem retenção automática no MVP |
-| D7 | **Multi-dispositivo** | 1 celular; N dispositivos | 1 no MVP, schema com `deviceId` |
-| D8 | **Contatos** | agenda do aparelho; só usuários do app | agenda com opt-in e hash no servidor (privacidade) |
+| D1 | **Backend** | **Ktor + Postgres + S3**, monolito modular, sem Redis no MVP | um único serviço para operar; contrato compartilhado com o app |
+| D2 | **E2EE** | **Adiada para a v2**; TLS + criptografia em repouso | schema já prevê `ciphertext`; push pode ter prévia |
+| D3 | **SMS** | **Integração adiada**; OTP do mock (`428310`) em desenvolvimento | login real fica bloqueado até o provedor ser escolhido |
+| D4 | **Distribuição** | **Google Play** (público com GMS) | FCM é o push padrão; HMS sai do escopo |
+| D5 | **Grupo** | 256 participantes | suficiente para o público do app |
+| D6 | **Mídia** | 25 MB por arquivo, S3/MinIO | sem retenção automática no MVP |
+| D7 | **Dispositivos** | 1 celular no MVP | schema com `deviceId` para crescer depois |
 
-Sem D1 e D3 não há login funcional. Sem D4 não há push confiável.
+### 2.2 Backend: por que Ktor
+
+Para "fácil manutenção", o critério não é a linguagem: é **quantas peças você opera**.
+
+- **Uma linguagem, um time.** App e servidor em Kotlin. DTOs e regras de contrato podem viver em um
+  módulo `:contract` compartilhado (ou gerados de um OpenAPI), eliminando a classe de bug em que o
+  app espera um campo e o servidor manda outro.
+- **Um deploy.** Um container `api` (Ktor) + Postgres gerenciado + bucket S3. Sem Redis, sem fila,
+  sem microserviço no MVP. Presença e digitando cabem no WebSocket; quando doer, entra Redis.
+- **Um lugar para migrar.** Flyway versiona o schema; o Dockerfile é o mesmo do ambiente local.
+- **Backup e patch de banco** ficam com o provedor (Neon, Supabase, RDS ou similar), que é a parte
+  chata de operar.
+- **Custo operacional estimado no MVP:** ~2 h/mês (deploy, backup, alerta), contra ~8 h/mês de uma
+  stack com Redis + workers + storage próprio.
+
+Estrutura recomendada (monolito modular, não microserviços):
+
+```
+backend/
+├── api/          rotas REST, WebSocket, validação
+├── domain/       entidades, casos de uso, regras de ordenação/recibo
+├── infra/        Postgres (Exposed), S3, SMS provider, FCM
+└── contract/     DTOs e eventos compartilhados com o app
+```
+
+Alternativa legítima: **Supabase** (Postgres + Auth + Storage + Realtime) reduz o ops a quase zero,
+mas o realtime é "mudança de tabela", não um protocolo de chat com `seq`/recibo; você acabaria
+escrevendo a mesma lógica de qualquer forma, com lock-in maior. Firebase tem o mesmo problema e
+cobra por leitura. Ktor é a escolha de menor manutenção **para este protocolo**.
+
+O que **não** fazer agora: microserviços, Kafka, Redis, Kubernetes, GraphQL. Nada disso resolve um
+problema que o MVP tenha.
+
+### 2.3 Abertas
+
+| # | Decisão | Quando precisa ser fechada |
+| --- | --- | --- |
+| D3 | provedor de SMS (Twilio, Zenvia, MessageBird, SNS) | antes do primeiro usuário real; hoje o mock cobre |
+| D8 | contatos (agenda com opt-in x só usuários do app) | fase 2 |
+| D9 | publicação: Play Store x APK/GitHub Releases | fase 5 |
+| D10 | nome do pacote (`com.kasiel.messenger` está livre?) | antes do primeiro commit de código |
+
 
 ---
 
@@ -387,22 +429,30 @@ Detalhes que evitam bugs clássicos:
 ### Autenticação
 
 - OTP por SMS; sem senha.
+- **D3: a integração com o provedor de SMS está adiada.** Em desenvolvimento, o app fala com o mock
+  e usa o código fixo `428310`. O código do app nasce atrás de uma interface `OtpSender`, para trocar
+  o mock por Twilio/Zenvia sem tocar na tela.
+- Quando o provedor entrar, o único trabalho é implementar `OtpSender` no backend, configurar o
+  template da mensagem e o hash do SMS Retriever. Nada muda no app.
 - Access token JWT curto (15 min) + refresh rotativo (30 dias) com detecção de reuso.
 - Armazenamento: `DataStore` com valor cifrado por chave do **Android Keystore** (AES-GCM).
   `EncryptedSharedPreferences` está depreciado — não usar em código novo.
 - Logout remoto invalida refresh tokens no servidor.
 
-### E2EE (decisão D2)
+### E2EE (D2 — adiada para a v2)
 
-| Opção | Esforço | Trade-off |
+A decisão está tomada: **o MVP não terá E2EE**. Isso permite busca no servidor, prévia na
+notificação e recuperação de histórico sem uma cerimônia de chaves. O schema já nasce com
+`ciphertext` e `contentType` opcionais para não exigir migração destrutiva na v2.
+
+| Opção | Esforço | Quando faz sentido |
 | --- | --- | --- |
-| TLS + criptografia em repouso | baixo | servidor lê; busca e push com prévia funcionam |
-| Signal Protocol (libsignal) | alto | 1:1 seguro; grupos por sender keys; push sem prévia; migração de histórico |
-| MLS (RFC 9420) | muito alto | grupos modernos; ecossistema Android imaturo |
+| TLS + criptografia em repouso (escolhida no MVP) | baixo | lançamento, busca e push com prévia |
+| Signal Protocol (libsignal) | alto | v2, 1:1; grupos por sender keys |
+| MLS (RFC 9420) | muito alto | v3, se grupos forem o centro do produto |
 
-Recomendação: MVP sem E2EE, com `MessageEntity` já prevendo `ciphertext`/`contentType`; decidir a v2
-com o custo de suporte (recuperação de histórico, multi-dispositivo) na mesa. Não prometer E2EE no
-material de marketing antes de implementar.
+Não anunciar E2EE antes de implementar. No material de marketing, "criptografado em trânsito e em
+repouso" — não "ponta a ponta".
 
 ### Outros
 
@@ -427,8 +477,8 @@ material de marketing antes de implementar.
 - Android 13+: pedir `POST_NOTIFICATIONS` no momento certo (depois do primeiro contato), com tela
   explicativa e CTA para configurações se negado.
 - Não notificar a própria mensagem nem conversa aberta.
-- FCM atrasado em OEMs (Xiaomi, Samsung, Huawei): documentar limitações e testar em aparelho real;
-  fallback é o WS em foreground + sync periódico.
+- FCM atrasado em OEMs (Xiaomi, Samsung): documentar limitações e testar em aparelho real; fallback
+  é o WS em foreground + sync periódico. Público tem GMS, então **HMS/Huawei está fora do escopo**.
 
 ---
 
@@ -495,14 +545,18 @@ Branches: `main` protegida (PR + CI verde); `release/x.y` para estabilização (
 
 | Fase | Duração | Entrega | Critério de aceite |
 | --- | --- | --- | --- |
-| 0 — Fundação | 1 semana | repo, Docker, CI, tema/tokens, navegação, design system | app abre, navega, tema claro/escuro, CI verde |
-| 1 — Login e perfil | 1 semana | OTP, refresh, perfil, contatos | login real contra mock, sessão persistida |
-| 2 — Chat 1:1 | 2 semanas | home, conversa, texto, tempo real, offline, recibos | enviar/receber com avião ligado/desligado, sem duplicar |
+| 0 — Fundação | 1 semana | repo, Docker, CI, v3.1 aplicado (tema/tokens/navegação), design system | app abre, navega, tema claro/escuro, CI verde |
+| 1 — Login e perfil | 1 semana | OTP contra o mock, refresh, perfil, contatos | login com `428310`, sessão persistida; troca de provedor isolada |
+| 2 — Chat 1:1 | 2 semanas | home, conversa, texto, tempo real, offline, recibos | enviar/receber em modo avião, sem duplicar |
 | 3 — Mídia e grupos | 2 semanas | foto/doc/localização, grupos, enquete | upload com progresso, grupo com 3+ membros |
 | 4 — Push e polimento | 1,5 semana | FCM, inline reply, busca, PIN, ajustes | notificação com app fechado, resposta inline |
 | 5 — Release | 1 semana | acessibilidade, performance, baseline profile, APK assinado | checklist da seção 7 do layout + testes em API 26/35 |
+| 6 — SMS real | 0,5 semana | `OtpSender` no backend + SMS Retriever | login com número real; depende de D3 |
 
-Total estimado: **8 a 9 semanas** para uma pessoa; 5 a 6 com duas.
+Total estimado: **8–9 semanas** para uma pessoa até o release (sem a fase 6); 5–6 com duas.
+
+A fase 6 pode rodar em paralelo assim que o provedor for escolhido — é a única peça que impede
+usuários reais de entrar, e ela não bloqueia o desenvolvimento do app.
 
 ---
 
@@ -510,11 +564,10 @@ Total estimado: **8 a 9 semanas** para uma pessoa; 5 a 6 com duas.
 
 | Risco | Impacto | Mitigação |
 | --- | --- | --- |
-| Backend não definido (D1) | bloqueia tudo | fechar antes da fase 2; mock já cobre o app |
-| FCM sem GMS em Huawei (D4) | push não chega | HMS Push ou WS em foreground; decidir já |
-| Custo/entrega de SMS (D3) | login falha | provedor BR + fallback por chamada/WhatsApp |
-| E2EE superdimensionada | atrasa release | adiar para v2 com schema pronto |
-| Doze/OEMs agressivos | mensagens atrasadas | FCM prioridade alta + sync + orientação ao usuário |
+| SMS real adiado (D3) | ninguém entra no app | mock em dev; fase 6 isolada atrás de `OtpSender`; não divulgar antes |
+| Backend atrasar (D1) | bloqueia fase 2 | Ktor definido; mock cobre o app até lá |
+| Doze/OEMs agressivos (Xiaomi, Samsung) | mensagens atrasadas | FCM prioridade alta + sync + orientação ao usuário |
+| E2EE superdimensionada | atrasa release | adiada para v2 com schema pronto |
 | Mídia sem CDN | lentidão e custo | S3/MinIO + thumbnails + cache |
 | Política da Play (SMS/contatos) | rejeição | SMS Retriever, sem READ_SMS; justificar contatos |
 | APK grande | adoção | R8, sem libs pesadas, baseline profile; meta < 15 MB |
@@ -522,12 +575,10 @@ Total estimado: **8 a 9 semanas** para uma pessoa; 5 a 6 com duas.
 
 ---
 
-## 14. O que falta decidir com o dono do produto
+## 14. Decisões que ainda dependem do dono do produto
 
-1. Backend é nosso ou de terceiro? (D1)
-2. E2EE no lançamento? (D2)
-3. Público usa Huawei sem Google Play? (D4)
-4. Qual provedor de SMS? (D3)
-5. Grupo máximo e limite de mídia? (D5/D6)
-6. O app será publicado na Play Store ou distribuído por APK/GitHub Releases (como o Player)?
-7. Nome do pacote: `com.kasiel.messenger` está livre? (verificar antes de criar o projeto)
+1. Provedor de SMS e quando ligar a fase 6 (D3).
+2. Contatos: agenda com opt-in ou só usuários do app (D8).
+3. Publicação na Play Store ou APK/GitHub Releases (D9).
+4. Nome do pacote: `com.kasiel.messenger` está livre? (D10)
+5. Grupo máximo e limite de mídia continuam 256 / 25 MB — confirmar se muda.

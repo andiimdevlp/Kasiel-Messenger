@@ -1,15 +1,15 @@
-﻿# Kasiel Messenger
+# Kasiel Messenger
 
-Mensageiro Android nativo da família Kasiel. Kotlin + Jetpack Compose + Material 3, tema teal do
-layout v3, offline-first e notificações em tempo real.
+Mensageiro Android nativo da família Kasiel. Kotlin + Jetpack Compose + Material 3, tema teal,
+offline-first e notificações em tempo real.
 
-> **Status: planejamento.** Este repositório ainda não tem código de app. O que existe aqui é a
-> avaliação do layout, o plano de arquitetura e o ambiente de desenvolvimento com Docker (mock API
-> funcionando).
+> **Status:** planejamento e design concluídos; código do app ainda não iniciado.
+> O design **v3.1** corrige os problemas do v3 e está em `design/v3.1/`. O ambiente Docker com mock
+> REST/WebSocket já funciona.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
-- Layout avaliado: `design/kasiel_messenger_layout_v3.svg` (20 telas)
-- Renders: `design/renders/`
+- Design v3 (original): `design/kasiel_messenger_layout_v3.svg`
+- Design v3.1 (aplicado): `design/v3.1/`
 
 ---
 
@@ -17,9 +17,25 @@ layout v3, offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
-| [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | Avaliação tela a tela, contrastes medidos, tokens corrigidos, o que falta desenhar |
-| [`docs/02-plano.md`](docs/02-plano.md) | Escopo, arquitetura, stack validada, protocolo, offline, segurança, roadmap |
-| [`docs/03-docker.md`](docs/03-docker.md) | Como subir o mock, compilar no container, conectar o app |
+| [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do v3, contraste medido, problemas por tela |
+| [`docs/02-plano.md`](docs/02-plano.md) | escopo, arquitetura, backend, protocolo, segurança, roadmap |
+| [`docs/03-docker.md`](docs/03-docker.md) | mock REST/WebSocket e build Android em container |
+| [`docs/04-design-v31.md`](docs/04-design-v31.md) | o que mudou no v3.1, tokens, componentes e telas |
+
+## Design v3.1
+
+12 telas, claro e escuro, com estados de erro. Gerado por código (não à mão):
+
+```bash
+python design/v3.1/generate.py
+```
+
+Resultado em `design/v3.1/svg/`, `design/v3.1/pages/` e `design/v3.1/renders/`.
+
+| | |
+| --- | --- |
+| ![Home claro](design/v3.1/renders/31-01-home.png) | ![Chat claro](design/v3.1/renders/31-02-chat.png) |
+| ![Home escuro](design/v3.1/renders/31-09-home-dark.png) | ![Chat escuro](design/v3.1/renders/31-10-chat-dark.png) |
 
 ## Ambiente rápido
 
@@ -31,18 +47,17 @@ curl http://localhost:8085/health
 Mock REST + WebSocket, sem dependências, OTP fixo `428310` — apenas desenvolvimento.
 Detalhes em [`docs/03-docker.md`](docs/03-docker.md).
 
-## Decisões pendentes
+## Decisões fechadas
 
-Antes da primeira linha de código do app:
+| Tema | Decisão |
+| --- | --- |
+| Backend | **Ktor + Postgres + S3**, monolito modular, sem Redis no MVP |
+| E2EE | **adiada para a v2**; TLS + criptografia em repouso, schema preparado |
+| Distribuição | **Google Play** (público com GMS); FCM é o push |
+| SMS | integração **adiada**; OTP do mock em dev, isolado atrás de `OtpSender` |
 
-1. backend próprio (Ktor) ou terceiro;
-2. E2EE no lançamento;
-3. push em aparelhos Huawei sem Google Play;
-4. provedor de SMS;
-5. limites de grupo e de mídia;
-6. distribuição: Play Store ou APK/GitHub Releases.
-
-Lista completa e recomendação em [`docs/02-plano.md`](docs/02-plano.md#2-decisões-pendentes-bloqueiam-código).
+Abertas: provedor de SMS, contatos, publicação e nome do pacote — ver
+[`docs/02-plano.md`](docs/02-plano.md#23-abertas).
 
 ## Estrutura
 
@@ -50,7 +65,11 @@ Lista completa e recomendação em [`docs/02-plano.md`](docs/02-plano.md#2-decis
 Kasiel-Messenger/
 ├── design/
 │   ├── kasiel_messenger_layout_v3.svg
-│   └── renders/                  # páginas e telas ampliadas
+│   └── v3.1/
+│       ├── generate.py           # fonte de verdade do design
+│       ├── svg/                  # 12 telas
+│       ├── pages/                # folhas de contato + tokens
+│       └── renders/              # PNGs
 ├── docker/
 │   ├── android/Dockerfile        # JDK 17 + Android SDK
 │   ├── api/                      # mock REST + WebSocket (zero dependências)
@@ -58,7 +77,8 @@ Kasiel-Messenger/
 ├── docs/
 │   ├── 01-avaliacao-layout.md
 │   ├── 02-plano.md
-│   └── 03-docker.md
+│   ├── 03-docker.md
+│   └── 04-design-v31.md
 └── README.md
 ```
 
@@ -66,7 +86,3 @@ Kasiel-Messenger/
 
 Kotlin · Compose · Material 3 · MVVM + StateFlow · Hilt · Retrofit/OkHttp · WebSocket · FCM · Room ·
 WorkManager · Navigation Compose · Coil · Photo Picker · Gradle KTS · **minSdk 26**.
-
-## Preview
-
-![Home — layout v3](design/renders/page2.png)

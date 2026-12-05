@@ -1,5 +1,10 @@
 # Avaliação do layout — Kasiel Messenger v3
 
+> **Atualização:** o layout **v3.1** já aplica as correções P0/P1 desta avaliação — tokens AA,
+> alvos de 48dp, composer único, 3 destinos, dark theme e estados. Ver
+> [`04-design-v31.md`](04-design-v31.md) e `design/v3.1/renders/`. Esta página fica como registro do
+> diagnóstico do v3.
+
 Fonte avaliada: `design/kasiel_messenger_layout_v3.svg` (20 telas, artboard de 340×720, estilo Huawei Health).
 Renders: `design/renders/page1.png` a `page5.png` e `design/renders/screens/S01.png`…`S20.png`.
 
