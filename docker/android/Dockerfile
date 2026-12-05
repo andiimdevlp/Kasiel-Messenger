@@ -1,4 +1,4 @@
-# Container de desenvolvimento do Kasiel Messenger.
+﻿# Container de desenvolvimento do Kasiel Messenger.
 # Somente build — não embarca em produção.
 #
 # Uso:
@@ -10,8 +10,8 @@
 
 FROM eclipse-temurin:17-jdk-jammy
 
-ARG ANDROID_API=35
-ARG BUILD_TOOLS=35.0.0
+ARG ANDROID_API=37.1
+ARG BUILD_TOOLS=37.0.0
 ARG CMDLINE_TOOLS=11076708
 
 ENV ANDROID_SDK_ROOT=/opt/android-sdk \

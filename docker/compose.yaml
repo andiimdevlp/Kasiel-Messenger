@@ -1,4 +1,4 @@
-# Ambiente de desenvolvimento do Kasiel Messenger.
+﻿# Ambiente de desenvolvimento do Kasiel Messenger.
 #
 #   docker compose -f docker/compose.yaml up -d api
 #   curl http://localhost:8085/health
@@ -36,8 +36,8 @@ services:
     build:
       context: ./android
       args:
-        ANDROID_API: "35"
-        BUILD_TOOLS: "35.0.0"
+        ANDROID_API: "37.1"
+        BUILD_TOOLS: "37.0.0"
     image: kasiel/messenger-android:dev
     container_name: kasiel-android-builder
     profiles: ["build"]
@@ -45,6 +45,8 @@ services:
     volumes:
       # projeto inteiro (raiz do repositório)
       - ..:/workspace
+      # SDK Linux do container (sobrepoe o local.properties do host)
+      - ./android/local.properties:/workspace/local.properties:ro
       # cache de dependências entre builds
       - gradle-cache:/root/.gradle
     environment:

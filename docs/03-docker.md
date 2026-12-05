@@ -9,7 +9,7 @@ O que já está funcionando e testado:
 | --- | --- | --- |
 | Mock API REST + WebSocket | `docker/api/server.mjs` | validado (OTP, conversas, envio idempotente, typing, push) |
 | Imagem da API | `docker/api/Dockerfile` | buildada e rodando (healthcheck OK) |
-| Imagem de build Android | `docker/android/Dockerfile` | buildada e verificada (JDK 17.0.21, platform 35, build-tools 35.0.0, 1,48 GB) |
+| Imagem de build Android | `docker/android/Dockerfile` | buildada e verificada (JDK 17, platform 37.1, build-tools 37.0.0) |
 | Orquestração | `docker/compose.yaml` | `config` validado |
 | Teste de fumaça do WS | `docker/api/test-ws.mjs` | passa contra processo local e container |
 
@@ -103,11 +103,11 @@ Observações:
 
 - A **primeira** build baixa SDK + dependências (~1,5 GB) e leva vários minutos; as seguintes usam
   o volume `gradle-cache`.
-- O módulo `:app` ainda não existe — o comando falha até o projeto Android ser criado. Até lá o
-  perfil serve para validar a imagem: `docker compose ... run --rm android` abre o bash e
-  `sdkmanager --list_installed` mostra platform 35 e build-tools 35.0.0.
-- Versões do SDK são `build-args` (`ANDROID_API`, `BUILD_TOOLS`, `CMDLINE_TOOLS`) — quando o projeto
-  subir para API 36, muda-se um número no compose.
+- O projeto Android já existe: o comando compila o APK de debug. O container monta
+  `docker/android/local.properties` por cima do arquivo do host, apontando para `/opt/android-sdk`
+  (o `local.properties` do Windows não serve no Linux).
+- Versões do SDK são `build-args` (`ANDROID_API=37.1`, `BUILD_TOOLS=37.0.0`) — quando o projeto
+  subir de API, muda-se um número no compose.
 - No Linux, arquivos criados pelo container ficam com dono `root` no bind mount. Duas saídas:
   rodar com `--user "$(id -u):$(id -g)"` ou aceitar e corrigir com `chown`. No Windows não há esse
   problema.

@@ -42,3 +42,6 @@ docker/**/*.local
 # Python (geradores de design)
 __pycache__/
 *.py[cod]
+
+# O local.properties do container é versionado (aponta para /opt/android-sdk)
+!docker/android/local.properties
