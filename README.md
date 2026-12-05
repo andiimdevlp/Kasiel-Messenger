@@ -4,12 +4,13 @@ Mensageiro Android nativo da família Kasiel. Kotlin + Jetpack Compose + Materia
 offline-first e notificações em tempo real.
 
 > **Status:** planejamento e design concluídos; código do app ainda não iniciado.
-> O design **v3.1** corrige os problemas do v3 e está em `design/v3.1/`. O ambiente Docker com mock
-> REST/WebSocket já funciona.
+> O design **v3.2** fecha as lacunas do v3.1 (mídia, seleção, estados, conta e tablet).
+> O ambiente Docker com mock REST/WebSocket já funciona.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design v3 (original): `design/kasiel_messenger_layout_v3.svg`
-- Design v3.1 (aplicado): `design/v3.1/`
+- Design v3.1 (sistema): `design/v3.1/`
+- Design v3.2 (fechamento): `design/v3.2/`
 
 ---
 
@@ -20,22 +21,22 @@ offline-first e notificações em tempo real.
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do v3, contraste medido, problemas por tela |
 | [`docs/02-plano.md`](docs/02-plano.md) | escopo, arquitetura, backend, protocolo, segurança, roadmap |
 | [`docs/03-docker.md`](docs/03-docker.md) | mock REST/WebSocket e build Android em container |
-| [`docs/04-design-v31.md`](docs/04-design-v31.md) | o que mudou no v3.1, tokens, componentes e telas |
+| [`docs/04-design-v31.md`](docs/04-design-v31.md) | tokens, componentes e telas do v3.1 |
+| [`docs/05-design-v32.md`](docs/05-design-v32.md) | mídia, seleção, permissões, conta, tablet e componentes do v3.2 |
 
-## Design v3.1
+## Design v3.2
 
-12 telas, claro e escuro, com estados de erro. Gerado por código (não à mão):
+10 telas novas + tablet + folha de componentes, coerentes com o v3.1 (mesmos tokens).
 
 ```bash
-python design/v3.1/generate.py
+python design/v3.2/generate.py
+cd design/v3.2 && ./render.ps1
 ```
-
-Resultado em `design/v3.1/svg/`, `design/v3.1/pages/` e `design/v3.1/renders/`.
 
 | | |
 | --- | --- |
-| ![Home claro](design/v3.1/renders/31-01-home.png) | ![Chat claro](design/v3.1/renders/31-02-chat.png) |
-| ![Home escuro](design/v3.1/renders/31-09-home-dark.png) | ![Chat escuro](design/v3.1/renders/31-10-chat-dark.png) |
+| ![Chat com mídia](design/v3.2/renders/32-01-midia.png) | ![Enquete](design/v3.2/renders/32-02-enquete.png) |
+| ![Permissão](design/v3.2/renders/32-06-permissoes.png) | ![Tablet](design/v3.2/renders/32-11-tablet.png) |
 
 ## Ambiente rápido
 
@@ -65,20 +66,18 @@ Abertas: provedor de SMS, contatos, publicação e nome do pacote — ver
 Kasiel-Messenger/
 ├── design/
 │   ├── kasiel_messenger_layout_v3.svg
-│   └── v3.1/
-│       ├── generate.py           # fonte de verdade do design
-│       ├── svg/                  # 12 telas
-│       ├── pages/                # folhas de contato + tokens
-│       └── renders/              # PNGs
+│   ├── v3.1/                    # sistema: tokens, 12 telas, dark, estados
+│   └── v3.2/                    # fechamento: 10 telas, tablet, componentes
 ├── docker/
-│   ├── android/Dockerfile        # JDK 17 + Android SDK
-│   ├── api/                      # mock REST + WebSocket (zero dependências)
+│   ├── android/Dockerfile       # JDK 17 + Android SDK
+│   ├── api/                     # mock REST + WebSocket (zero dependências)
 │   └── compose.yaml
 ├── docs/
 │   ├── 01-avaliacao-layout.md
 │   ├── 02-plano.md
 │   ├── 03-docker.md
-│   └── 04-design-v31.md
+│   ├── 04-design-v31.md
+│   └── 05-design-v32.md
 └── README.md
 ```
 

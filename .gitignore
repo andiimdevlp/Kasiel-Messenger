@@ -38,3 +38,7 @@ docker/**/*.local
 # Logs e temporários
 *.log
 .kotlin/
+
+# Python (geradores de design)
+__pycache__/
+*.py[cod]

@@ -1,4 +1,4 @@
-﻿# Design v3.1 — o que mudou em relação ao v3
+# Design v3.1 — o que mudou em relação ao v3
 
 O v3.1 é o mesmo produto com a **camada de sistema refeita**: contraste AA, alvos de 48dp,
 composer único, três destinos, dark theme e os estados que faltavam. A identidade teal, os cartões e
@@ -166,6 +166,9 @@ Ajustes ───┬─ Perfil
 ---
 
 ## 6. O que ainda não está desenhado
+
+> **Fechado no v3.2** — ver [`05-design-v32.md`](05-design-v32.md). A lista abaixo fica como registro
+> do que faltava no v3.1.
 
 Continuam fora do v3.1 (e precisam de decisão antes do código):
 
