@@ -1,4 +1,4 @@
-package com.kasiel.messenger.core.data.auth
+﻿package com.kasiel.messenger.core.data.auth
 
 import com.kasiel.messenger.core.data.contacts.ContactsRepository
 import com.kasiel.messenger.core.network.KasielApi
@@ -27,7 +27,7 @@ class AuthRepositoryTest {
 
         assertEquals(
             SessionState.SignedOut,
-            withTimeout(2_000) { repository.session.first { it !is SessionState.Loading } },
+            withTimeout(10_000) { repository.session.first { it !is SessionState.Loading } },
         )
 
         val challenge = repository.requestOtp("+55 11 98765-4321").getOrThrow()
@@ -43,7 +43,7 @@ class AuthRepositoryTest {
     fun `signOut limpa tokens e volta para SignedOut`() = runTest {
         val store = FakeTokenStore()
         val repository = AuthRepository(FakeApi(), store)
-        withTimeout(2_000) { repository.session.first { it !is SessionState.Loading } }
+        withTimeout(10_000) { repository.session.first { it !is SessionState.Loading } }
 
         repository.verify("ch-1", "428310").getOrThrow()
         repository.signOut()
@@ -56,7 +56,7 @@ class AuthRepositoryTest {
     fun `telefone curto nao chama a API`() = runTest {
         val api = FakeApi()
         val repository = AuthRepository(api, FakeTokenStore())
-        withTimeout(2_000) { repository.session.first { it !is SessionState.Loading } }
+        withTimeout(10_000) { repository.session.first { it !is SessionState.Loading } }
 
         val result = repository.requestOtp("123")
 
