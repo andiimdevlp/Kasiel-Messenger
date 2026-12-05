@@ -1,0 +1,40 @@
+# Android / Gradle
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+generated/
+release/
+
+# Keystore e assinatura — nunca versionar
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+secrets/
+
+# Docker (overrides locais)
+docker/compose.override.yaml
+docker/**/*.local
+
+# Logs e temporários
+*.log
+.kotlin/

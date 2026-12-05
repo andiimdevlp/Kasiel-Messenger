@@ -1,0 +1,58 @@
+# Ambiente de desenvolvimento do Kasiel Messenger.
+#
+#   docker compose -f docker/compose.yaml up -d api
+#   curl http://localhost:8085/health
+#
+# Build Android (perfil "build"):
+#   docker compose -f docker/compose.yaml --profile build run --rm android
+#   docker compose -f docker/compose.yaml --profile build run --rm android :app:assembleDebug
+
+name: kasiel-messenger
+
+services:
+  api:
+    build:
+      context: ./api
+    image: kasiel/messenger-mock-api:dev
+    container_name: kasiel-mock-api
+    ports:
+      # host 8085: 8080 costuma estar ocupado (WSL, proxies)
+      - "8085:8080"
+    environment:
+      PORT: "8080"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  android:
+    build:
+      context: ./android
+      args:
+        ANDROID_API: "35"
+        BUILD_TOOLS: "35.0.0"
+    image: kasiel/messenger-android:dev
+    container_name: kasiel-android-builder
+    profiles: ["build"]
+    working_dir: /workspace
+    volumes:
+      # projeto inteiro (raiz do repositório)
+      - ..:/workspace
+      # cache de dependências entre builds
+      - gradle-cache:/root/.gradle
+    environment:
+      GRADLE_USER_HOME: /root/.gradle
+      # no Linux, evita arquivos de build com dono root no host:
+      #   ANDROID_UID: "${UID:-1000}"
+      #   ANDROID_GID: "${GID:-1000}"
+    command: ["bash"]
+
+volumes:
+  gradle-cache:

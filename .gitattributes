@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.cmd  text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.webp binary
+*.svg  text
+*.jks  binary
+*.keystore binary
+*.jar  binary
+*.zip  binary
