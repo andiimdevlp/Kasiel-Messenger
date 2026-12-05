@@ -1,4 +1,4 @@
-# Fase 1 — sessão, OTP, perfil e contatos
+﻿# Fase 1 — sessão, OTP, perfil e contatos
 
 Status: **concluída e verificada em emulador** (API 33) em 05/12/2026.
 
@@ -79,6 +79,7 @@ essa rota será substituída pelo `OtpSender` real, sem mudar o app.
 | Logout | volta ao telefone com estado limpo |
 | Reabertura | `GET /v1/me` 200 e home direto |
 | Sessão cifrada | token ilegível no DataStore; decifra só com a chave do Keystore |
+| CI no GitHub | run #4 verde (build + todos os testes) |
 
 ---
 

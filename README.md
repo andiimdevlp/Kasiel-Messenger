@@ -1,7 +1,9 @@
-# Kasiel Messenger
+﻿# Kasiel Messenger
 
 Mensageiro Android nativo da família Kasiel. Kotlin + Jetpack Compose + Material 3, tema teal,
 offline-first e notificações em tempo real.
+
+[![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
 > **Status:** Fases 0 e 1 concluídas. O app autentica por OTP contra o mock, restaura a sessão
 > cifrada ao abrir, busca contatos na API, edita o perfil e sai da conta. O design v3.2 está fechado.
