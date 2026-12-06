@@ -81,6 +81,7 @@ serializado com `kotlinx.serialization` e sobrevive a reinício/offline.
 | WorkManager online | `OutboxWorker` SUCCESS |
 | WorkManager offline | envio com avião, app em background e `am kill`; ao voltar a rede, mensagem chegou `seq=9 SENT` |
 | sem duplicata | uma única mensagem “WM offline 2” na UI |
+| CI no GitHub | run #9 verde (build + 15 testes) |
 
 ![WorkManager implícito no fluxo](assets/fase3/01-midia.png)
 
