@@ -36,6 +36,7 @@ offline-first e notificações em tempo real.
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do layout v3 |
 | [`docs/04-design-v31.md`](docs/04-design-v31.md) | tokens, componentes e telas do v3.1 |
 | [`docs/05-design-v32.md`](docs/05-design-v32.md) | mídia, seleção, conta e tablet |
+| [`docs/17-dois-usuarios.md`](docs/17-dois-usuarios.md) | contas fixas Anderson/Kauã e como testar |
 | [`docs/16-storage.md`](docs/16-storage.md) | armazenamento local ativo e S3 pronto para ativar |
 | [`docs/15-backend.md`](docs/15-backend.md) | backend Ktor MVP: rotas, testes e execução |
 | [`docs/14-fase-5.md`](docs/14-fase-5.md) | publicação, privacidade, backend e checklist da Play |
@@ -62,6 +63,8 @@ node docker/api/server.mjs
 ```
 
 O app de debug aponta para `http://10.0.2.2:8085/`. Login: qualquer telefone e código **428310**.
+Para testar entre duas pessoas, use `5562982391269` (Anderson) e `5562920029776` (Kauã) — veja
+[`docs/17-dois-usuarios.md`](docs/17-dois-usuarios.md).
 
 ### Testes
 

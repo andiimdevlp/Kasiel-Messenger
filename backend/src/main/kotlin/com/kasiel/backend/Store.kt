@@ -261,6 +261,25 @@ class Store {
             lastSeenAt = now() - 7_200_000,
         )
 
+        users["u_anderson"] = User(
+            id = "u_anderson",
+            name = "Anderson",
+            phone = "+55 62 98239-1269",
+            bio = "Teste Kasiel",
+            color = "07766F",
+            online = true,
+            lastSeenAt = now(),
+        )
+        users["u_kaua"] = User(
+            id = "u_kaua",
+            name = "Kauã",
+            phone = "+55 62 92002-9776",
+            bio = "Teste Kasiel",
+            color = "FF9F6B",
+            online = true,
+            lastSeenAt = now(),
+        )
+
         val ana = ConversationRecord(
             id = "c_ana",
             kind = "direct",
@@ -276,6 +295,18 @@ class Store {
         seedMessage(ana, "u_lucas", "Consigo sim, mando até as 18h.", 46)
         seedMessage(ana, "u_ana", "Recebido, obrigada!", 30)
         reads["u_lucas:c_ana"] = 3
+
+        val dois = ConversationRecord(
+            id = "c_anderson_kaua",
+            kind = "direct",
+            title = null,
+            participantIds = mutableListOf("u_anderson", "u_kaua"),
+            lastMessageAt = now() - 900_000,
+        )
+        conversations[dois.id] = dois
+        messagesByConversation[dois.id] = mutableListOf()
+        seedMessage(dois, "u_anderson", "Oi, Kauã! Testando o Kasiel.", 25)
+        seedMessage(dois, "u_kaua", "Oi, Anderson! Chegou certinho.", 23)
 
         val group = ConversationRecord(
             id = "c_familia",

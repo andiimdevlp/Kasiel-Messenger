@@ -151,6 +151,7 @@ private fun MainScaffold(
         ) {
             composable(Routes.CONVERSATIONS) {
                 ConversationsRoute(
+                    userName = user.name,
                     onOpenChat = { id -> navController.navigate(Routes.chat(id)) },
                 onNewGroup = { navController.navigate(Routes.NEW_GROUP) },
                 )

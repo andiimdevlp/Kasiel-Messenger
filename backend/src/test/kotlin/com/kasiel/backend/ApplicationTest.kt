@@ -149,14 +149,56 @@ class ApplicationTest {
         val contacts = client.get("/v1/contacts") {
             header(HttpHeaders.Authorization, "Bearer ${auth.accessToken}")
         }.body<ContactsResponse>()
-        assertEquals(3, contacts.items.size)
+        assertEquals(5, contacts.items.size)
         assertTrue(contacts.items.none { it.id == "u_lucas" })
     }
 
-    private suspend fun login(client: io.ktor.client.HttpClient): AuthResponse {
+    @Test
+    fun `dois cadastros fixos conversam entre si`() = testApplication {
+        val storage = LocalAttachmentStorage(Files.createTempDirectory("kasiel-test").toFile())
+        application { module(storage) }
+        val client = createClient { install(ContentNegotiation) { json(json) } }
+
+        val anderson = login(client, "5562982391269")
+        assertEquals("u_anderson", anderson.user.id)
+        assertEquals("Anderson", anderson.user.name)
+        val andersonToken = "Bearer ${anderson.accessToken}"
+
+        val conversations = client.get("/v1/conversations") {
+            header(HttpHeaders.Authorization, andersonToken)
+        }.body<ConversationsResponse>()
+        assertTrue(conversations.items.any { it.id == "c_anderson_kaua" })
+
+        val sent = client.post("/v1/conversations/c_anderson_kaua/messages") {
+            header(HttpHeaders.Authorization, andersonToken)
+            contentType(ContentType.Application.Json)
+            setBody(SendMessageRequest(clientMessageId = "anderson-1", body = "Mensagem do Anderson"))
+        }.body<Message>()
+        assertEquals("Mensagem do Anderson", sent.body)
+
+        val kaua = login(client, "5562920029776")
+        assertEquals("u_kaua", kaua.user.id)
+        assertEquals("Kauã", kaua.user.name)
+        val kauaToken = "Bearer ${kaua.accessToken}"
+
+        val kauaConversations = client.get("/v1/conversations") {
+            header(HttpHeaders.Authorization, kauaToken)
+        }.body<ConversationsResponse>()
+        assertTrue(kauaConversations.items.any { it.id == "c_anderson_kaua" })
+
+        val messages = client.get("/v1/conversations/c_anderson_kaua/messages") {
+            header(HttpHeaders.Authorization, kauaToken)
+        }.body<MessagesResponse>()
+        assertTrue(messages.items.any { it.body == "Mensagem do Anderson" })
+    }
+
+    private suspend fun login(
+        client: io.ktor.client.HttpClient,
+        phone: String = "+55 11 98765-4321",
+    ): AuthResponse {
         val otp = client.post("/v1/auth/otp") {
             contentType(ContentType.Application.Json)
-            setBody(OtpRequest("+55 11 98765-4321"))
+            setBody(OtpRequest(phone))
         }.body<OtpChallenge>()
         return client.post("/v1/auth/verify") {
             contentType(ContentType.Application.Json)

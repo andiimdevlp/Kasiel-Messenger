@@ -51,6 +51,7 @@ import com.kasiel.messenger.core.designsystem.theme.kasielElevation
 
 @Composable
 fun ConversationsRoute(
+    userName: String,
     onOpenChat: (id: String) -> Unit,
     onNewGroup: () -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
@@ -58,6 +59,7 @@ fun ConversationsRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ConversationsScreen(
         state = state,
+        userName = userName,
         onFilterSelected = viewModel::selectFilter,
         onRetry = viewModel::refresh,
         onOpenChat = { conversation -> onOpenChat(conversation.id) },
@@ -68,6 +70,7 @@ fun ConversationsRoute(
 @Composable
 fun ConversationsScreen(
     state: ConversationsUiState,
+    userName: String,
     onFilterSelected: (ConversationFilter) -> Unit,
     onOpenChat: (Conversation) -> Unit,
     onRetry: () -> Unit,
@@ -108,7 +111,7 @@ fun ConversationsScreen(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Olá, Lucas · $unread novas",
+                    text = "Olá, ${userName.trim().substringBefore(' ')} · $unread novas",
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White.copy(alpha = 0.92f),
                 )
