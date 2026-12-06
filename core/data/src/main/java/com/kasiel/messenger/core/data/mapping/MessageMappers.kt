@@ -55,6 +55,7 @@ internal fun ConversationDto.toEntity(currentUserId: String?): ConversationEntit
         lastMessageAt = lastMessageAt,
         lastSeq = lastSeq,
         unreadCount = unreadCount,
+        muted = false,
     )
 }
 
@@ -65,6 +66,7 @@ internal fun ConversationEntity.toDomain(): Conversation = Conversation(
     lastMessagePreview = lastMessagePreview,
     lastMessageAt = lastMessageAt,
     unreadCount = unreadCount,
+    muted = muted,
 )
 
 internal fun MessageDto.toEntity(senderName: String? = null): MessageEntity = MessageEntity(

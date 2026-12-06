@@ -38,6 +38,9 @@ interface ConversationDao {
     @Query("SELECT lastSeq FROM conversations WHERE id = :id")
     suspend fun lastSeq(id: String): Long?
 
+    @Query("UPDATE conversations SET muted = :muted WHERE id = :id")
+    suspend fun setMuted(id: String, muted: Boolean)
+
     @Query("UPDATE conversations SET unreadCount = 0 WHERE id = :id")
     suspend fun markRead(id: String)
 

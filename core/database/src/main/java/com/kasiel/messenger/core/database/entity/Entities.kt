@@ -13,6 +13,7 @@ data class ConversationEntity(
     val lastMessageAt: Long,
     val lastSeq: Long,
     val unreadCount: Int,
+    val muted: Boolean = false,
 )
 
 @Entity(

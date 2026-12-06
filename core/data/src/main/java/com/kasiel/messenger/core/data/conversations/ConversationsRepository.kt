@@ -39,6 +39,10 @@ class ConversationsRepository @Inject constructor(
         Result.failure(e.toFriendlyError())
     }
 
+    suspend fun setMuted(id: String, muted: Boolean) {
+        conversationDao.setMuted(id, muted)
+    }
+
     suspend fun createGroup(title: String, participantIds: List<String>): Result<Conversation> = try {
         val currentUserId = currentUserId()
         val dto = api.createConversation(

@@ -26,6 +26,7 @@ data class ChatUiState(
     val conversationId: String = "",
     val title: String = "Conversa",
     val isGroup: Boolean = false,
+    val muted: Boolean = false,
     val messages: List<Message> = emptyList(),
     val loading: Boolean = true,
     val uploading: Boolean = false,
@@ -67,6 +68,7 @@ class ChatViewModel @Inject constructor(
             conversationId = conversationId,
             title = conversation?.title ?: "Conversa",
             isGroup = conversation?.isGroup == true,
+            muted = conversation?.muted == true,
             messages = messages,
             loading = state.loading,
             uploading = state.uploading,
@@ -83,6 +85,13 @@ class ChatViewModel @Inject constructor(
 
     init {
         load()
+    }
+
+    fun toggleMute() {
+        val muted = !uiState.value.muted
+        viewModelScope.launch {
+            conversationsRepository.setMuted(conversationId, muted)
+        }
     }
 
     fun load() {

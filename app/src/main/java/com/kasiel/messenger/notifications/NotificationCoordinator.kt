@@ -49,10 +49,9 @@ class NotificationCoordinator @Inject constructor(
             return
         }
 
-        val title = conversationsRepository.observeConversation(message.conversationId)
-            .first()
-            ?.title
-            ?: "Nova mensagem"
+        val conversation = conversationsRepository.observeConversation(message.conversationId).first()
+        if (conversation?.muted == true) return
+        val title = conversation?.title ?: "Nova mensagem"
         val body = message.body?.takeIf { it.isNotBlank() } ?: when (message.type) {
             "image" -> "Foto"
             "file" -> "Documento"

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MailOutline
@@ -109,6 +110,7 @@ fun ChatRoute(
         onVote = viewModel::vote,
         onStartRecording = viewModel::startRecording,
         onStopRecording = viewModel::stopRecording,
+        onToggleMute = viewModel::toggleMute,
     )
 }
 
@@ -124,6 +126,7 @@ private fun ChatScreen(
     onVote: (String, String) -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
+    onToggleMute: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var viewerUrl by remember { mutableStateOf<String?>(null) }
@@ -165,6 +168,17 @@ private fun ChatScreen(
                     text = if (state.isGroup) "grupo" else "conversa",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onToggleMute) {
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = if (state.muted) {
+                        "Ativar notificações da conversa"
+                    } else {
+                        "Silenciar conversa"
+                    },
+                    tint = if (state.muted) colors.onSurfaceVariant else colors.primary,
                 )
             }
         }

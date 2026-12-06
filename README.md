@@ -5,10 +5,10 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0–3 concluídas; Fase 4 partes 1–3 concluídas (notificações, deep links, FCM,
-> áudio, preferências e contatos do sistema). O app autentica por OTP, conversa em tempo real,
-> envia texto/foto/documento/áudio, cria grupos e enquetes, mantém fila offline durável, notifica
-> em segundo plano e abre a conversa por link direto.
+> **Status:** Fases 0–3 concluídas; Fase 4 partes 1–4 concluídas (notificações, deep links, FCM,
+> áudio, preferências, contatos e silenciar conversa). Fase 5 iniciada com privacidade e checklist
+> de publicação. O app autentica por OTP, conversa em tempo real, envia texto/foto/documento/áudio,
+> cria grupos e enquetes, mantém fila offline durável e notifica em segundo plano.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
@@ -22,6 +22,7 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
+| [`docs/13-fase-4d.md`](docs/13-fase-4d.md) | silenciar conversa, acessibilidade e início da Fase 5 |
 | [`docs/12-fase-4c.md`](docs/12-fase-4c.md) | preferência de notificações, contatos e acessibilidade |
 | [`docs/11-fase-4b.md`](docs/11-fase-4b.md) | áudio e resumo agrupado de notificações |
 | [`docs/10-fase-4.md`](docs/10-fase-4.md) | notificações, deep links e base do FCM |
@@ -34,6 +35,8 @@ offline-first e notificações em tempo real.
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do layout v3 |
 | [`docs/04-design-v31.md`](docs/04-design-v31.md) | tokens, componentes e telas do v3.1 |
 | [`docs/05-design-v32.md`](docs/05-design-v32.md) | mídia, seleção, conta e tablet |
+| [`docs/14-fase-5.md`](docs/14-fase-5.md) | publicação, privacidade, backend e checklist da Play |
+| [`PRIVACY.md`](PRIVACY.md) | rascunho da política de privacidade |
 
 ## Rodar o app
 

@@ -7,6 +7,7 @@ data class Conversation(
     val lastMessagePreview: String?,
     val lastMessageAt: Long,
     val unreadCount: Int,
+    val muted: Boolean = false,
 ) {
     val isGroup: Boolean get() = kind == "group"
 }
