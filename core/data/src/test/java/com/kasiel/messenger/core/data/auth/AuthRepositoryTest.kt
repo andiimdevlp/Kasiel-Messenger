@@ -18,7 +18,7 @@ import com.kasiel.messenger.core.network.dto.UpdateProfileRequest
 import com.kasiel.messenger.core.network.dto.UserDto
 import com.kasiel.messenger.core.network.dto.VerifyRequest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,7 +28,7 @@ import org.junit.Test
 class AuthRepositoryTest {
 
     @Test
-    fun `verify guarda tokens e entra na sessao`() = runTest {
+    fun `verify guarda tokens e entra na sessao`() = runBlocking {
         val store = FakeTokenStore()
         val api = FakeApi()
         val repository = AuthRepository(api, store)
@@ -48,7 +48,7 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `signOut limpa tokens e volta para SignedOut`() = runTest {
+    fun `signOut limpa tokens e volta para SignedOut`() = runBlocking {
         val store = FakeTokenStore()
         val repository = AuthRepository(FakeApi(), store)
         withTimeout(10_000) { repository.session.first { it !is SessionState.Loading } }
@@ -61,7 +61,7 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `telefone curto nao chama a API`() = runTest {
+    fun `telefone curto nao chama a API`() = runBlocking {
         val api = FakeApi()
         val repository = AuthRepository(api, FakeTokenStore())
         withTimeout(10_000) { repository.session.first { it !is SessionState.Loading } }
@@ -73,7 +73,7 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `contacts mapeia a resposta para o dominio`() = runTest {
+    fun `contacts mapeia a resposta para o dominio`() = runBlocking {
         val contacts = ContactsRepository(FakeApi()).contacts().getOrThrow()
 
         assertEquals(2, contacts.size)
