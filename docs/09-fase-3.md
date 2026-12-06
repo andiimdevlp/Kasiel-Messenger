@@ -81,7 +81,7 @@ subtítulo “grupo” na UI.
 | grupo | mock com `kind=group`; header “grupo” |
 | enquete | criação 201; voto 200; 1 voto na opção |
 | WorkManager offline | app em background + `am kill`; ao voltar a rede, mensagem `SENT` sem duplicar |
-| CI no GitHub | run #9 verde (fase 3A); 3B validada no CI |
+| CI no GitHub | run #11 verde (build + 17 testes) |
 
 ---
 
