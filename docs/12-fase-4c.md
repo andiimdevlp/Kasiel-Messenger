@@ -52,7 +52,7 @@ com convite** e ajustes de **acessibilidade/i18n** incrementais.
 | contatos do celular | diálogo abre e trata lista vazia |
 | áudio | gravação/envio/reprodução mantidos |
 | resumo agrupado | 2 conversas mantido |
-| CI no GitHub | run #? verde |
+| CI no GitHub | run #17 verde (build + 18 testes) |
 
 ## 5. Limitações
 
