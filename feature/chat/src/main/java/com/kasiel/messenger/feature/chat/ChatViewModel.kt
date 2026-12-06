@@ -5,10 +5,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kasiel.messenger.core.data.conversations.ConversationsRepository
+import com.kasiel.messenger.core.data.media.AudioRecorder
 import com.kasiel.messenger.core.data.media.MediaRepository
 import com.kasiel.messenger.core.data.messages.MessageRepository
 import com.kasiel.messenger.core.data.model.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +30,8 @@ data class ChatUiState(
     val loading: Boolean = true,
     val uploading: Boolean = false,
     val uploadProgress: Int = 0,
+    val recording: Boolean = false,
+    val recordSeconds: Int = 0,
     val error: String? = null,
 )
 
@@ -35,6 +41,7 @@ class ChatViewModel @Inject constructor(
     private val conversationsRepository: ConversationsRepository,
     private val messageRepository: MessageRepository,
     private val mediaRepository: MediaRepository,
+    private val audioRecorder: AudioRecorder,
 ) : ViewModel() {
 
     private val conversationId: String = checkNotNull(savedStateHandle["conversationId"])
@@ -43,10 +50,13 @@ class ChatViewModel @Inject constructor(
         val loading: Boolean = true,
         val uploading: Boolean = false,
         val uploadProgress: Int = 0,
+        val recording: Boolean = false,
+        val recordSeconds: Int = 0,
         val error: String? = null,
     )
 
     private val local = MutableStateFlow(LocalState())
+    private var recordTimer: Job? = null
 
     val uiState: StateFlow<ChatUiState> = combine(
         conversationsRepository.observeConversation(conversationId),
@@ -61,6 +71,8 @@ class ChatViewModel @Inject constructor(
             loading = state.loading,
             uploading = state.uploading,
             uploadProgress = state.uploadProgress,
+            recording = state.recording,
+            recordSeconds = state.recordSeconds,
             error = state.error,
         )
     }.stateIn(
@@ -112,6 +124,72 @@ class ChatViewModel @Inject constructor(
                 local.update { it.copy(error = error.message) }
             }
         }
+    }
+
+    fun startRecording() {
+        if (local.value.recording) return
+        audioRecorder.start()
+            .onSuccess {
+                local.update { it.copy(recording = true, recordSeconds = 0, error = null) }
+                recordTimer?.cancel()
+                recordTimer = viewModelScope.launch {
+                    while (isActive) {
+                        delay(1_000)
+                        local.update { it.copy(recordSeconds = it.recordSeconds + 1) }
+                    }
+                }
+            }
+            .onFailure { error ->
+                local.update { it.copy(error = error.message ?: "Falha ao gravar áudio.") }
+            }
+    }
+
+    fun stopRecording() {
+        if (!local.value.recording) return
+        recordTimer?.cancel()
+        recordTimer = null
+        val clip = audioRecorder.stop().getOrElse { error ->
+            local.update {
+                it.copy(recording = false, recordSeconds = 0, error = error.message ?: "Falha ao gravar.")
+            }
+            return
+        }
+        local.update { it.copy(recording = false, uploading = true, uploadProgress = 0) }
+        viewModelScope.launch {
+            mediaRepository.uploadAudio(clip.file, clip.durationMs) { progress ->
+                local.update { it.copy(uploadProgress = progress) }
+            }.onSuccess { attachment ->
+                val result = messageRepository.send(
+                    conversationId = conversationId,
+                    text = "",
+                    type = "audio",
+                    attachment = attachment,
+                )
+                local.update {
+                    it.copy(
+                        uploading = false,
+                        uploadProgress = 0,
+                        recordSeconds = 0,
+                        error = result.exceptionOrNull()?.message,
+                    )
+                }
+            }.onFailure { error ->
+                local.update {
+                    it.copy(
+                        uploading = false,
+                        uploadProgress = 0,
+                        error = error.message ?: "Falha no upload do áudio.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelRecording() {
+        recordTimer?.cancel()
+        recordTimer = null
+        audioRecorder.cancel()
+        local.update { it.copy(recording = false, recordSeconds = 0) }
     }
 
     fun sendImage(uri: Uri) = sendMedia(uri, kind = "image")

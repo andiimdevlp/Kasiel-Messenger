@@ -23,6 +23,7 @@ internal fun AttachmentDto.toDomain(): Attachment = Attachment(
     mimeType = mimeType,
     size = size,
     url = url,
+    durationMs = durationMs,
 )
 
 internal fun encodeAttachment(dto: AttachmentDto?): String? =

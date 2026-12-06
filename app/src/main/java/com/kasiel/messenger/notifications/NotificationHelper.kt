@@ -17,6 +17,7 @@ import com.kasiel.messenger.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.util.ArrayDeque
 
 @Singleton
 class NotificationHelper @Inject constructor(
@@ -37,6 +38,8 @@ class NotificationHelper @Inject constructor(
         }
         manager.createNotificationChannel(channel)
     }
+
+    private val lines = ArrayDeque<String>()
 
     fun notifyMessage(conversationId: String, title: String, body: String) {
         if (!canNotify()) return
@@ -74,8 +77,27 @@ class NotificationHelper @Inject constructor(
             .setContentIntent(pendingIntent)
             .build()
 
+        lines.addLast("$title: $body")
+        while (lines.size > 5) lines.removeFirst()
+
+        val summary = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle("Kasiel Messenger")
+            .setContentText("${lines.size} conversa(s) com novidades")
+            .setStyle(
+                NotificationCompat.InboxStyle()
+                    .setBigContentTitle("Kasiel Messenger")
+                    .setSummaryText("${lines.size} conversa(s)")
+                    .also { style -> lines.forEach { style.addLine(it) } },
+            )
+            .setGroup(GROUP_ID)
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+            .build()
+
         try {
             NotificationManagerCompat.from(context).notify(conversationId.hashCode(), notification)
+            NotificationManagerCompat.from(context).notify(SUMMARY_ID, summary)
         } catch (_: SecurityException) {
             // permissão revogada entre a checagem e o notify
         }
@@ -95,5 +117,6 @@ class NotificationHelper @Inject constructor(
     companion object {
         const val CHANNEL_ID = "kasiel_messages"
         const val GROUP_ID = "kasiel_messages_group"
+        const val SUMMARY_ID = 1001
     }
 }

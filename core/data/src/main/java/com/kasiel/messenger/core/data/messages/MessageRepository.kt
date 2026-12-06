@@ -106,6 +106,7 @@ class MessageRepository @Inject constructor(
                 mimeType = it.mimeType,
                 size = it.size,
                 url = it.url,
+                durationMs = it.durationMs,
             )
         }
         val attachmentJson = encodeAttachment(attachmentDto)

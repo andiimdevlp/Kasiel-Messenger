@@ -15,8 +15,8 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,37 +40,67 @@ class MediaRepository @Inject constructor(
                 ?: if (kind == "image") "imagem.jpg" else "arquivo-${System.currentTimeMillis()}"
             val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: error("Não foi possível ler o arquivo.")
-            require(bytes.isNotEmpty()) { "Arquivo vazio." }
+            uploadBytes(bytes, name, mime, kind, durationMs = 0, onProgress = onProgress)
+        }
+    }
 
-            val created = api.createAttachment(
-                CreateAttachmentRequest(
-                    name = name,
-                    mimeType = mime,
-                    size = bytes.size.toLong(),
-                    kind = kind,
-                ),
+    suspend fun uploadAudio(
+        file: File,
+        durationMs: Long,
+        onProgress: (Int) -> Unit = {},
+    ): Result<Attachment> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(file.exists() && file.length() > 0) { "Áudio vazio." }
+            uploadBytes(
+                bytes = file.readBytes(),
+                name = file.name,
+                mime = "audio/mp4",
+                kind = "audio",
+                durationMs = durationMs,
+                onProgress = onProgress,
             )
+        }
+    }
 
-            val request = Request.Builder()
-                .url(created.uploadUrl)
-                .put(ProgressRequestBody(bytes, mime.toMediaTypeOrNull(), onProgress))
-                .build()
+    private suspend fun uploadBytes(
+        bytes: ByteArray,
+        name: String,
+        mime: String,
+        kind: String,
+        durationMs: Long,
+        onProgress: (Int) -> Unit,
+    ): Attachment {
+        require(bytes.isNotEmpty()) { "Arquivo vazio." }
 
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    error("Falha no upload (${response.code}).")
-                }
-            }
-
-            Attachment(
-                key = created.key,
-                kind = kind,
+        val created = api.createAttachment(
+            CreateAttachmentRequest(
                 name = name,
                 mimeType = mime,
                 size = bytes.size.toLong(),
-                url = created.downloadUrl ?: created.url,
-            )
+                kind = kind,
+            ),
+        )
+
+        val request = Request.Builder()
+            .url(created.uploadUrl)
+            .put(ProgressRequestBody(bytes, mime.toMediaTypeOrNull(), onProgress))
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                error("Falha no upload (${response.code}).")
+            }
         }
+
+        return Attachment(
+            key = created.key,
+            kind = kind,
+            name = name,
+            mimeType = mime,
+            size = bytes.size.toLong(),
+            url = created.downloadUrl ?: created.url,
+            durationMs = durationMs,
+        )
     }
 
     private class ProgressRequestBody(

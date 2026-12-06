@@ -10,6 +10,7 @@ data class AttachmentDto(
     val mimeType: String? = null,
     val size: Long = 0,
     val url: String? = null,
+    val durationMs: Long = 0,
 )
 
 @Serializable
@@ -30,6 +31,7 @@ data class AttachmentUploadDto(
     val url: String? = null,
     val uploadUrl: String,
     val downloadUrl: String? = null,
+    val durationMs: Long = 0,
     val method: String = "PUT",
     val expiresIn: Int = 900,
 )

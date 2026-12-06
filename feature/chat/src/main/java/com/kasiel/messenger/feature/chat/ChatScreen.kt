@@ -1,5 +1,8 @@
 package com.kasiel.messenger.feature.chat
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +65,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -67,9 +74,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.kasiel.messenger.feature.chat.R
 import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
@@ -97,6 +106,8 @@ fun ChatRoute(
         onPickFile = viewModel::sendFile,
         onCreatePoll = viewModel::sendPoll,
         onVote = viewModel::vote,
+        onStartRecording = viewModel::startRecording,
+        onStopRecording = viewModel::stopRecording,
     )
 }
 
@@ -110,6 +121,8 @@ private fun ChatScreen(
     onPickFile: (Uri) -> Unit,
     onCreatePoll: (String, List<String>) -> Unit,
     onVote: (String, String) -> Unit,
+    onStartRecording: () -> Unit,
+    onStopRecording: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var viewerUrl by remember { mutableStateOf<String?>(null) }
@@ -219,6 +232,10 @@ private fun ChatScreen(
             onPickImage = onPickImage,
             onPickFile = onPickFile,
             onCreatePollClick = { pollDialogOpen = true },
+            recording = state.recording,
+            recordSeconds = state.recordSeconds,
+            onStartRecording = onStartRecording,
+            onStopRecording = onStopRecording,
         )
     }
 
@@ -342,14 +359,20 @@ private fun MessageBubble(
                     )
                     if (message.body.isNotBlank()) Spacer(Modifier.height(6.dp))
                 }
-                attachment?.let { item ->
-                    AttachmentContent(
-                        attachment = item,
-                        type = message.type,
-                        mine = mine,
-                        onImageClick = onImageClick,
-                    )
-                    if (message.body.isNotBlank()) Spacer(Modifier.height(6.dp))
+                if (message.type == "audio" && attachment != null) {
+                    AudioContent(attachment = attachment, mine = mine)
+                } else {
+                    attachment?.let { item ->
+                        AttachmentContent(
+                            attachment = item,
+                            type = message.type,
+                            mine = mine,
+                            onImageClick = onImageClick,
+                        )
+                    }
+                }
+                if (attachment != null && message.body.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
                 }
                 if (message.body.isNotBlank()) {
                     Text(
@@ -412,10 +435,19 @@ private fun Composer(
     onPickImage: (Uri) -> Unit,
     onPickFile: (Uri) -> Unit,
     onCreatePollClick: () -> Unit,
+    recording: Boolean,
+    recordSeconds: Int,
+    onStartRecording: () -> Unit,
+    onStopRecording: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     var draft by rememberSaveable { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
+
+    val audioPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) onStartRecording() }
 
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -517,6 +549,46 @@ private fun Composer(
                         color = colors.onSurfaceVariant,
                     )
                 }
+            } else if (recording) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(colors.error),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "${recordSeconds}s",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.error,
+                    )
+                    IconButton(onClick = onStopRecording) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_stop),
+                            contentDescription = "Parar gravação",
+                            tint = colors.error,
+                        )
+                    }
+                }
+            } else if (draft.isBlank()) {
+                IconButton(onClick = {
+                    if (ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        onStartRecording()
+                    } else {
+                        audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mic),
+                        contentDescription = "Gravar áudio",
+                        tint = colors.primary,
+                    )
+                }
             } else {
                 Box(
                     modifier = Modifier
@@ -535,6 +607,106 @@ private fun Composer(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AudioContent(attachment: Attachment, mine: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    var playing by remember { mutableStateOf(false) }
+    val player = remember { MediaPlayer() }
+    val url = attachment.url
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { player.release() }
+        }
+    }
+
+    fun toggle() {
+        if (url == null) return
+        if (playing) {
+            runCatching { player.pause() }
+            playing = false
+            return
+        }
+        runCatching {
+            if (player.currentPosition == 0) {
+                player.reset()
+                player.setDataSource(url)
+                player.setOnPreparedListener {
+                    it.start()
+                    playing = true
+                }
+                player.setOnCompletionListener { playing = false }
+                player.prepareAsync()
+            } else {
+                player.start()
+                playing = true
+            }
+        }.onFailure { playing = false }
+    }
+
+    val textColor = if (mine) colors.onPrimary else colors.onSurface
+    val barColor = if (mine) colors.onPrimary.copy(alpha = 0.65f) else colors.primary.copy(alpha = 0.65f)
+    val buttonColor = if (mine) colors.onPrimary else colors.primary
+    val buttonIcon = if (mine) colors.primary else colors.onPrimary
+
+    Row(
+        modifier = Modifier
+            .widthIn(max = 250.dp)
+            .clickable { toggle() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(buttonColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (playing) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_pause),
+                    contentDescription = "Pausar áudio",
+                    tint = buttonIcon,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = "Ouvir áudio",
+                    tint = buttonIcon,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (playing) "Reproduzindo" else "Áudio",
+                style = MaterialTheme.typography.labelMedium,
+                color = textColor,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                listOf(6, 12, 18, 10, 16, 8, 14, 20, 10, 16, 12, 8).forEach { height ->
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(height.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(barColor),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                }
+            }
+        }
+        Text(
+            text = formatDuration(attachment.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (mine) colors.onPrimary.copy(alpha = 0.75f) else colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -733,6 +905,12 @@ private fun PollDialog(
 
 private val timeFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+
+private fun formatDuration(ms: Long): String {
+    if (ms <= 0) return "--:--"
+    val totalSeconds = ms / 1000
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
 
 private fun formatSize(bytes: Long): String = when {
     bytes >= 1_048_576 -> "%.1f MB".format(bytes / 1_048_576.0)

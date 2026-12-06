@@ -7,4 +7,5 @@ data class Attachment(
     val mimeType: String?,
     val size: Long,
     val url: String?,
+    val durationMs: Long = 0,
 )
