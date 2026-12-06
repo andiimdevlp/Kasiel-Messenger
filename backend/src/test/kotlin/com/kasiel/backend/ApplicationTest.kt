@@ -16,6 +16,8 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import com.kasiel.backend.storage.LocalAttachmentStorage
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -26,7 +28,8 @@ class ApplicationTest {
 
     @Test
     fun `login, listar conversas e enviar mensagem`() = testApplication {
-        application { module() }
+        val storage = LocalAttachmentStorage(Files.createTempDirectory("kasiel-test").toFile())
+        application { module(storage) }
         val client = createClient {
             install(ContentNegotiation) { json(json) }
         }
@@ -69,7 +72,8 @@ class ApplicationTest {
 
     @Test
     fun `upload de anexo e voto em enquete`() = testApplication {
-        application { module() }
+        val storage = LocalAttachmentStorage(Files.createTempDirectory("kasiel-test").toFile())
+        application { module(storage) }
         val client = createClient {
             install(ContentNegotiation) { json(json) }
         }
@@ -122,7 +126,8 @@ class ApplicationTest {
 
     @Test
     fun `perfil e contatos exigem autenticacao`() = testApplication {
-        application { module() }
+        val storage = LocalAttachmentStorage(Files.createTempDirectory("kasiel-test").toFile())
+        application { module(storage) }
         val client = createClient { install(ContentNegotiation) { json(json) } }
 
         val unauthorized = client.get("/v1/me")

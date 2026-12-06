@@ -21,6 +21,7 @@ dependencies {
     implementation("io.ktor:ktor-server-call-logging:3.6.2")
     implementation("ch.qos.logback:logback-classic:1.5.20")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("software.amazon.awssdk:s3:2.60.0")
 
     testImplementation("io.ktor:ktor-server-test-host:3.6.2")
     testImplementation("io.ktor:ktor-client-content-negotiation:3.6.2")

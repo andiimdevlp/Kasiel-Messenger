@@ -13,7 +13,6 @@ class ConversationRecord(
 )
 
 private data class OtpRecord(val phone: String, val expiresAt: Long)
-private data class AttachmentRecord(val bytes: ByteArray?, val mimeType: String)
 
 class Store {
 
@@ -25,7 +24,6 @@ class Store {
     private val reads = HashMap<String, Long>()
     private val otps = HashMap<String, OtpRecord>()
     private val pollVotes = HashMap<String, MutableSet<String>>()
-    private val attachments = HashMap<String, AttachmentRecord>()
     private val pushTokens = LinkedHashMap<String, PushTokenRequest>()
 
     init {
@@ -200,36 +198,6 @@ class Store {
     @Synchronized
     fun participantIds(conversationId: String): List<String> =
         conversations[conversationId]?.participantIds.orEmpty()
-
-    @Synchronized
-    fun createAttachment(request: CreateAttachmentRequest, origin: String): AttachmentUpload {
-        val safeName = request.name.replace(Regex("[^\\w.\\-]"), "_")
-        val key = "uploads/${UUID.randomUUID()}-$safeName"
-        val url = "$origin/mock-upload/$key"
-        attachments[key] = AttachmentRecord(null, request.mimeType)
-        return AttachmentUpload(
-            key = key,
-            kind = request.kind,
-            name = request.name,
-            mimeType = request.mimeType,
-            size = request.size,
-            url = url,
-            uploadUrl = url,
-            downloadUrl = url,
-        )
-    }
-
-    @Synchronized
-    fun storeAttachment(key: String, bytes: ByteArray, mimeType: String?) {
-        attachments[key] = AttachmentRecord(bytes, mimeType ?: "application/octet-stream")
-    }
-
-    @Synchronized
-    fun attachment(key: String): Pair<ByteArray, String>? {
-        val record = attachments[key] ?: return null
-        val bytes = record.bytes ?: return null
-        return bytes to record.mimeType
-    }
 
     @Synchronized
     fun registerPushToken(me: User, request: PushTokenRequest) {

@@ -6,9 +6,10 @@ offline-first e notificações em tempo real.
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
 > **Status:** Fases 0–3 concluídas; Fase 4 partes 1–4 concluídas; Fase 5 em execução com build
-> de release assinado (R8/AAB), política de privacidade e **backend Ktor MVP**. O app autentica por
-> OTP, conversa em tempo real, envia texto/foto/documento/áudio, cria grupos e enquetes, mantém
-> fila offline durável e notifica em segundo plano.
+> de release assinado (R8/AAB), política de privacidade e **backend Ktor MVP**. O armazenamento de
+> anexos usa **disco local por padrão**, com **S3 pronto** para ativação por configuração. O app
+> autentica por OTP, conversa em tempo real, envia texto/foto/documento/áudio, cria grupos e
+> enquetes, mantém fila offline durável e notifica em segundo plano.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
@@ -35,6 +36,7 @@ offline-first e notificações em tempo real.
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do layout v3 |
 | [`docs/04-design-v31.md`](docs/04-design-v31.md) | tokens, componentes e telas do v3.1 |
 | [`docs/05-design-v32.md`](docs/05-design-v32.md) | mídia, seleção, conta e tablet |
+| [`docs/16-storage.md`](docs/16-storage.md) | armazenamento local ativo e S3 pronto para ativar |
 | [`docs/15-backend.md`](docs/15-backend.md) | backend Ktor MVP: rotas, testes e execução |
 | [`docs/14-fase-5.md`](docs/14-fase-5.md) | publicação, privacidade, backend e checklist da Play |
 | [`PRIVACY.md`](PRIVACY.md) | rascunho da política de privacidade |

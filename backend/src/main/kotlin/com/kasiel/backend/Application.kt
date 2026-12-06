@@ -39,6 +39,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import com.kasiel.backend.storage.AttachmentStorage
+import com.kasiel.backend.storage.StorageFactory
 import org.slf4j.LoggerFactory
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -50,7 +52,7 @@ fun main() {
     embeddedServer(Netty, port = port, host = "0.0.0.0") { module() }.start(wait = true)
 }
 
-fun Application.module() {
+fun Application.module(storage: AttachmentStorage = StorageFactory.fromEnv()) {
     val store = Store()
     val json = Json {
         ignoreUnknownKeys = true
@@ -95,7 +97,13 @@ fun Application.module() {
 
     routing {
         get("/health") {
-            call.respond(mapOf("status" to "ok", "service" to "kasiel-backend"))
+            call.respond(
+                buildJsonObject {
+                    put("status", "ok")
+                    put("service", "kasiel-backend")
+                    put("storage", storage.mode)
+                },
+            )
         }
 
         post("/v1/auth/otp") {
@@ -256,7 +264,22 @@ fun Application.module() {
                 val me = call.requireUser(store) ?: return@post
                 val request = call.receive<CreateAttachmentRequest>()
                 val origin = "http://${call.request.host()}:${call.request.port()}"
-                call.respond(HttpStatusCode.Created, store.createAttachment(request, origin))
+                val safeName = request.name.replace(Regex("[^\\w.\\-]"), "_")
+                val key = "uploads/${UUID.randomUUID()}-$safeName"
+                val targets = storage.targets(key, request.mimeType, origin)
+                call.respond(
+                    HttpStatusCode.Created,
+                    AttachmentUpload(
+                        key = key,
+                        kind = request.kind,
+                        name = request.name,
+                        mimeType = request.mimeType,
+                        size = request.size,
+                        url = targets.downloadUrl,
+                        uploadUrl = targets.uploadUrl,
+                        downloadUrl = targets.downloadUrl,
+                    ),
+                )
             }
 
             post("/push/token") {
@@ -270,7 +293,7 @@ fun Application.module() {
         put("/mock-upload/{key...}") {
             val key = call.parameters.getAll("key")?.joinToString("/") ?: return@put
             val bytes = call.receiveChannel().readRemaining().readByteArray()
-            store.storeAttachment(key, bytes, call.request.contentType().toString())
+            storage.put(key, bytes, call.request.contentType().toString())
             call.respond(
                 buildJsonObject {
                     put("ok", true)
@@ -281,11 +304,11 @@ fun Application.module() {
 
         get("/mock-upload/{key...}") {
             val key = call.parameters.getAll("key")?.joinToString("/") ?: return@get
-            val stored = store.attachment(key)
+            val stored = storage.get(key)
             if (stored == null) {
                 call.respond(HttpStatusCode.NotFound, Problem(title = "Anexo não encontrado", status = 404))
             } else {
-                call.respondBytes(stored.first, ContentType.parse(stored.second))
+                call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
             }
         }
 

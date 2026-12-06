@@ -47,6 +47,9 @@ docker run --rm -p 8085:8085 kasiel-backend
 > A imagem não foi construída nesta máquina porque o Docker estava indisponível; o `installDist`
 > foi validado localmente.
 
+> **Armazenamento:** o backend usa disco local por padrão; o S3 está pronto atrás da mesma
+> interface. Veja [`16-storage.md`](16-storage.md).
+
 ## 4. Testes e verificação
 
 | Verificação | Resultado |
