@@ -42,6 +42,7 @@ import kotlinx.serialization.json.put
 import com.kasiel.backend.storage.AttachmentStorage
 import com.kasiel.backend.storage.StorageFactory
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -49,11 +50,18 @@ private val log = LoggerFactory.getLogger("KasielBackend")
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8085
-    embeddedServer(Netty, port = port, host = "0.0.0.0") { module() }.start(wait = true)
+    val stateFile = File(
+        System.getenv("STATE_FILE")?.takeIf { it.isNotBlank() } ?: "data/state.json",
+    )
+    embeddedServer(Netty, port = port, host = "0.0.0.0") {
+        module(storage = StorageFactory.fromEnv(), store = Store(stateFile))
+    }.start(wait = true)
 }
 
-fun Application.module(storage: AttachmentStorage = StorageFactory.fromEnv()) {
-    val store = Store()
+fun Application.module(
+    storage: AttachmentStorage = StorageFactory.fromEnv(),
+    store: Store = Store(),
+) {
     val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false

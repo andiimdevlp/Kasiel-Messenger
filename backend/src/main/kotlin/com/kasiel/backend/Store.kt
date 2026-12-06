@@ -1,6 +1,14 @@
 package com.kasiel.backend
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
+
+private val storeLog = LoggerFactory.getLogger("KasielStore")
 
 class ConversationRecord(
     val id: String,
@@ -12,9 +20,36 @@ class ConversationRecord(
     var lastSeq: Long = 0,
 )
 
+@Serializable
+internal data class ConversationSnapshot(
+    val id: String,
+    val kind: String,
+    val title: String? = null,
+    val participantIds: List<String> = emptyList(),
+    val lastMessagePreview: String? = null,
+    val lastMessageAt: Long = 0,
+    val lastSeq: Long = 0,
+)
+
+@Serializable
+internal data class StoreSnapshot(
+    val users: List<User> = emptyList(),
+    val conversations: List<ConversationSnapshot> = emptyList(),
+    val messages: List<Message> = emptyList(),
+    val reads: Map<String, Long> = emptyMap(),
+    val clientIds: Map<String, String> = emptyMap(),
+    val pollVotes: Map<String, List<String>> = emptyMap(),
+    val pushTokens: List<PushTokenRequest> = emptyList(),
+)
+
 private data class OtpRecord(val phone: String, val expiresAt: Long)
 
-class Store {
+class Store(private val stateFile: File? = null) {
+
+    private val snapshotJson = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 
     private val users = LinkedHashMap<String, User>()
     private val conversations = LinkedHashMap<String, ConversationRecord>()
@@ -27,7 +62,7 @@ class Store {
     private val pushTokens = LinkedHashMap<String, PushTokenRequest>()
 
     init {
-        seed()
+        restoreOrSeed()
     }
 
     @Synchronized
@@ -77,6 +112,7 @@ class Store {
             bio = request.bio ?: current.bio,
         )
         users[id] = updated
+        persist()
         return updated
     }
 
@@ -103,6 +139,7 @@ class Store {
         )
         conversations[id] = conv
         messagesByConversation[id] = mutableListOf()
+        persist()
         return serializeConversation(conv, me.id)
     }
 
@@ -155,6 +192,7 @@ class Store {
         conv.lastMessagePreview = message.body ?: "[${message.type}]"
         conv.lastMessageAt = message.createdAt
         reads["${me.id}:${conv.id}"] = seq
+        persist()
         return message
     }
 
@@ -164,6 +202,7 @@ class Store {
         if (me.id !in conv.participantIds) return null
         val value = if (seq > 0) seq else conv.lastSeq
         reads["${me.id}:${conv.id}"] = value
+        persist()
         return value
     }
 
@@ -187,6 +226,7 @@ class Store {
                 val index = list.indexOfFirst { it.id == message.id }
                 if (index >= 0) list[index] = updated
             }
+            persist()
             return updated
         }
         return message
@@ -202,6 +242,7 @@ class Store {
     @Synchronized
     fun registerPushToken(me: User, request: PushTokenRequest) {
         pushTokens["${me.id}:${request.token}"] = request
+        persist()
     }
 
     @Synchronized
@@ -221,6 +262,87 @@ class Store {
             lastSeq = conv.lastSeq,
             unreadCount = unread,
         )
+    }
+
+    private fun restoreOrSeed() {
+        val file = stateFile
+        if (file != null && file.exists()) {
+            val restored = runCatching {
+                val snapshot = snapshotJson.decodeFromString(StoreSnapshot.serializer(), file.readText())
+                users.putAll(snapshot.users.associateBy { it.id })
+                snapshot.conversations.forEach { item ->
+                    conversations[item.id] = ConversationRecord(
+                        id = item.id,
+                        kind = item.kind,
+                        title = item.title,
+                        participantIds = item.participantIds.toMutableList(),
+                        lastMessagePreview = item.lastMessagePreview,
+                        lastMessageAt = item.lastMessageAt,
+                        lastSeq = item.lastSeq,
+                    )
+                    messagesByConversation[item.id] = mutableListOf()
+                }
+                snapshot.messages.forEach { message ->
+                    messages[message.id] = message
+                    messagesByConversation.getOrPut(message.conversationId) { mutableListOf() } += message
+                    message.clientMessageId?.let { clientIds[it] = message.id }
+                }
+                reads.putAll(snapshot.reads)
+                snapshot.pollVotes.forEach { (id, voters) -> pollVotes[id] = voters.toMutableSet() }
+                snapshot.pushTokens.forEach { pushTokens[it.token] = it }
+                users.isNotEmpty()
+            }.onFailure { error ->
+                storeLog.warn("Falha ao ler ${file.path}; recriando seed.", error)
+            }.getOrDefault(false)
+
+            if (restored) {
+                storeLog.info("Estado restaurado de ${file.path} (${users.size} usuários, ${messages.size} mensagens).")
+                return
+            }
+        }
+        seed()
+        persist()
+    }
+
+    private fun persist() {
+        val file = stateFile ?: return
+        runCatching {
+            file.parentFile?.mkdirs()
+            val snapshot = StoreSnapshot(
+                users = users.values.toList(),
+                conversations = conversations.values.map { item ->
+                    ConversationSnapshot(
+                        id = item.id,
+                        kind = item.kind,
+                        title = item.title,
+                        participantIds = item.participantIds.toList(),
+                        lastMessagePreview = item.lastMessagePreview,
+                        lastMessageAt = item.lastMessageAt,
+                        lastSeq = item.lastSeq,
+                    )
+                },
+                messages = messages.values.toList(),
+                reads = reads.toMap(),
+                clientIds = clientIds.toMap(),
+                pollVotes = pollVotes.mapValues { it.value.toList() },
+                pushTokens = pushTokens.values.toList(),
+            )
+            val temp = File(file.path + ".tmp")
+            temp.writeText(snapshotJson.encodeToString(StoreSnapshot.serializer(), snapshot))
+            runCatching {
+                Files.move(
+                    temp.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            }.onFailure {
+                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            Unit
+        }.onFailure { error ->
+            storeLog.error("Falha ao persistir estado em ${file.path}", error)
+        }
     }
 
     private fun seed() {

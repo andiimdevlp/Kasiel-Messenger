@@ -68,10 +68,20 @@ rebuilde/instale. O manifest de debug já permite cleartext.
 | backend | teste automatizado dos dois logins e mensagem cruzada |
 | CI | run #27 verde (Android + backend) |
 
-## 5. Limitações
+## 5. Persistência
 
-1. O backend é **em memória**: reiniciar perde mensagens e uploads.
+- Usuários, conversas, mensagens, leituras e tokens de push ficam em `data/state.json`
+  (`STATE_FILE`), gravados de forma atômica.
+- Uploads ficam em `data/uploads` (`STORAGE_DIR`).
+- Reiniciar o backend **não recria** Anderson/Kauã nem apaga mensagens: o estado é restaurado.
+- Faça backup da pasta `data/` antes de atualizar.
+- OTPs em aberto continuam efêmeros (reiniciam junto com o processo).
+
+## 6. Limitações
+
+1. A persistência é um arquivo JSON local, não Postgres; indicado para testes, não produção.
 2. OTP é fixo (`428310`) e não envia SMS.
 3. Sem E2EE nesta versão.
 4. Os dois usuários precisam alcançar o mesmo backend.
 5. A conversa é semeada; não há tela de “adicionar contato” para criar outra.
+6. Sem backup automático do arquivo de estado.

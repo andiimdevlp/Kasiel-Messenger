@@ -66,7 +66,7 @@ docker run --rm -p 8085:8085 kasiel-backend
 
 ## 5. Limitações
 
-1. Estado em memória: reiniciar perde usuários, mensagens e uploads.
+1. Persistência em JSON local (`data/state.json`) + uploads em disco; ainda não é Postgres.
 2. Sem Postgres, S3, JWT real, refresh token ou rate limit.
 3. OTP fixo; nenhum SMS real.
 4. Sem presença/typing persistidos e sem recibos por dispositivo.
