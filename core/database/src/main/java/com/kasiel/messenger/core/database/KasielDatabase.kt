@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.kasiel.messenger.core.database.dao.ConversationDao
 import com.kasiel.messenger.core.database.dao.MessageDao
 import com.kasiel.messenger.core.database.dao.OutboxDao
@@ -17,13 +19,22 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN type TEXT NOT NULL DEFAULT 'text'")
+        db.execSQL("ALTER TABLE messages ADD COLUMN attachmentJson TEXT")
+        db.execSQL("ALTER TABLE outbox ADD COLUMN type TEXT NOT NULL DEFAULT 'text'")
+        db.execSQL("ALTER TABLE outbox ADD COLUMN attachmentJson TEXT")
+    }
+}
+
 @Database(
     entities = [
         ConversationEntity::class,
         MessageEntity::class,
         OutboxEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class KasielDatabase : RoomDatabase() {
@@ -43,7 +54,7 @@ object DatabaseModule {
             context,
             KasielDatabase::class.java,
             "kasiel.db",
-        ).build()
+        ).addMigrations(MIGRATION_1_2).build()
 
     @Provides
     fun provideConversationDao(database: KasielDatabase): ConversationDao =

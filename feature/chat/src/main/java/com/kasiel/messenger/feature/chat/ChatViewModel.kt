@@ -1,9 +1,11 @@
 package com.kasiel.messenger.feature.chat
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kasiel.messenger.core.data.conversations.ConversationsRepository
+import com.kasiel.messenger.core.data.media.MediaRepository
 import com.kasiel.messenger.core.data.messages.MessageRepository
 import com.kasiel.messenger.core.data.model.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +24,7 @@ data class ChatUiState(
     val isGroup: Boolean = false,
     val messages: List<Message> = emptyList(),
     val loading: Boolean = true,
+    val uploading: Boolean = false,
     val error: String? = null,
 )
 
@@ -30,12 +33,14 @@ class ChatViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val conversationsRepository: ConversationsRepository,
     private val messageRepository: MessageRepository,
+    private val mediaRepository: MediaRepository,
 ) : ViewModel() {
 
     private val conversationId: String = checkNotNull(savedStateHandle["conversationId"])
 
     private data class LocalState(
         val loading: Boolean = true,
+        val uploading: Boolean = false,
         val error: String? = null,
     )
 
@@ -52,6 +57,7 @@ class ChatViewModel @Inject constructor(
             isGroup = conversation?.isGroup == true,
             messages = messages,
             loading = state.loading,
+            uploading = state.uploading,
             error = state.error,
         )
     }.stateIn(
@@ -83,6 +89,33 @@ class ChatViewModel @Inject constructor(
             result.exceptionOrNull()?.let { error ->
                 local.update { it.copy(error = error.message) }
             }
+        }
+    }
+
+    fun sendImage(uri: Uri) = sendMedia(uri, kind = "image")
+
+    fun sendFile(uri: Uri) = sendMedia(uri, kind = "file")
+
+    private fun sendMedia(uri: Uri, kind: String) {
+        local.update { it.copy(uploading = true, error = null) }
+        viewModelScope.launch {
+            mediaRepository.upload(uri, kind)
+                .onSuccess { attachment ->
+                    val result = messageRepository.send(
+                        conversationId = conversationId,
+                        text = "",
+                        type = kind,
+                        attachment = attachment,
+                    )
+                    local.update {
+                        it.copy(uploading = false, error = result.exceptionOrNull()?.message)
+                    }
+                }
+                .onFailure { error ->
+                    local.update {
+                        it.copy(uploading = false, error = error.message ?: "Falha no upload.")
+                    }
+                }
         }
     }
 

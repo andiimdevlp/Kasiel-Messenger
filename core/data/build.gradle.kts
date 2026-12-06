@@ -27,6 +27,10 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:database"))
 
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+    implementation("androidx.hilt:hilt-work:1.4.0")
+    ksp("androidx.hilt:hilt-compiler:1.4.0")
+
     implementation("com.google.dagger:hilt-android:2.61")
     ksp("com.google.dagger:hilt-compiler:2.61")
 

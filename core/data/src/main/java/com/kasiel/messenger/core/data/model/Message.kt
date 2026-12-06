@@ -17,4 +17,6 @@ data class Message(
     val status: MessageStatus,
     val createdAt: Long,
     val isMine: Boolean,
+    val type: String = "text",
+    val attachment: Attachment? = null,
 )

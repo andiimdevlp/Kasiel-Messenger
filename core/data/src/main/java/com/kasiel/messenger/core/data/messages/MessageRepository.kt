@@ -3,9 +3,13 @@
 import com.kasiel.messenger.core.data.ValidationException
 import com.kasiel.messenger.core.data.auth.AuthRepository
 import com.kasiel.messenger.core.data.auth.SessionState
+import com.kasiel.messenger.core.data.auth.TokenStore
 import com.kasiel.messenger.core.data.conversations.ConversationsRepository
+import com.kasiel.messenger.core.data.mapping.decodeAttachment
+import com.kasiel.messenger.core.data.mapping.encodeAttachment
 import com.kasiel.messenger.core.data.mapping.toDomain
 import com.kasiel.messenger.core.data.mapping.toEntity
+import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
 import com.kasiel.messenger.core.data.toFriendlyError
@@ -17,9 +21,16 @@ import com.kasiel.messenger.core.database.entity.OutboxEntity
 import com.kasiel.messenger.core.network.KasielApi
 import com.kasiel.messenger.core.network.RealtimeEvent
 import com.kasiel.messenger.core.network.RealtimeSource
+import com.kasiel.messenger.core.network.dto.AttachmentDto
 import com.kasiel.messenger.core.network.dto.MessageDto
 import com.kasiel.messenger.core.network.dto.ReadRequest
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +41,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Provider
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +56,8 @@ class MessageRepository @Inject constructor(
     private val conversationsRepository: ConversationsRepository,
     private val authRepository: AuthRepository,
     private val realtime: RealtimeSource,
+    private val tokenStore: TokenStore,
+    private val workManager: Provider<WorkManager>,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -65,10 +80,29 @@ class MessageRepository @Inject constructor(
         Result.failure(e.toFriendlyError())
     }
 
-    suspend fun send(conversationId: String, text: String): Result<Unit> {
+    suspend fun send(
+        conversationId: String,
+        text: String,
+        type: String = "text",
+        attachment: Attachment? = null,
+    ): Result<Unit> {
         val current = currentUser() ?: return Result.failure(ValidationException("Sessão expirada."))
         val body = text.trim()
-        if (body.isEmpty()) return Result.failure(ValidationException("Mensagem vazia."))
+        if (body.isEmpty() && attachment == null) {
+            return Result.failure(ValidationException("Mensagem vazia."))
+        }
+
+        val attachmentDto = attachment?.let {
+            AttachmentDto(
+                key = it.key,
+                kind = it.kind,
+                name = it.name,
+                mimeType = it.mimeType,
+                size = it.size,
+                url = it.url,
+            )
+        }
+        val attachmentJson = encodeAttachment(attachmentDto)
 
         val clientId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
@@ -80,6 +114,8 @@ class MessageRepository @Inject constructor(
                 senderId = current.id,
                 senderName = current.name,
                 body = body,
+                type = type,
+                attachmentJson = attachmentJson,
                 seq = 0,
                 status = MessageStatus.SENDING.name,
                 createdAt = now,
@@ -90,9 +126,12 @@ class MessageRepository @Inject constructor(
                 clientMessageId = clientId,
                 conversationId = conversationId,
                 body = body,
+                type = type,
+                attachmentJson = attachmentJson,
                 createdAt = now,
             ),
         )
+        scheduleOutbox()
         scope.launch { processOutbox() }
         return Result.success(Unit)
     }
@@ -100,6 +139,7 @@ class MessageRepository @Inject constructor(
     suspend fun retry(clientMessageId: String) {
         messageDao.setStatus(clientMessageId, MessageStatus.SENDING.name)
         outboxDao.makeReady(clientMessageId)
+        scheduleOutbox()
         scope.launch { processOutbox() }
     }
 
@@ -149,7 +189,22 @@ class MessageRepository @Inject constructor(
         }
     }
 
+    suspend fun processPendingNow() = processOutbox()
+
+    private fun scheduleOutbox() {
+        val request = OneTimeWorkRequestBuilder<OutboxWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build(),
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+            .build()
+        workManager.get().enqueueUniqueWork(OUTBOX_WORK, ExistingWorkPolicy.KEEP, request)
+    }
+
     private suspend fun processOutbox() {
+        if (tokenStore.currentAccessToken() == null) tokenStore.load()
         if (!processing.compareAndSet(false, true)) return
         try {
             while (true) {
@@ -173,7 +228,9 @@ class MessageRepository @Inject constructor(
                 item.conversationId,
                 SendMessageRequest(
                     clientMessageId = item.clientMessageId,
+                    type = item.type,
                     body = item.body,
+                    attachment = decodeAttachment(item.attachmentJson),
                 ),
             )
             messageDao.deleteByClientId(item.clientMessageId)
@@ -211,5 +268,6 @@ class MessageRepository @Inject constructor(
 
     private companion object {
         const val MAX_ATTEMPTS = 5
+        const val OUTBOX_WORK = "kasiel-outbox"
     }
 }

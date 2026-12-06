@@ -1,5 +1,9 @@
 package com.kasiel.messenger.feature.chat
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +32,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,12 +56,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
 import com.kasiel.messenger.core.designsystem.component.KasielAvatar
@@ -74,6 +87,8 @@ fun ChatRoute(
         onBack = onBack,
         onSend = viewModel::send,
         onRetry = viewModel::retry,
+        onPickImage = viewModel::sendImage,
+        onPickFile = viewModel::sendFile,
     )
 }
 
@@ -83,6 +98,8 @@ private fun ChatScreen(
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onPickImage: (Uri) -> Unit,
+    onPickFile: (Uri) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     StatusBarIcons(background = colors.background)
@@ -178,7 +195,12 @@ private fun ChatScreen(
             )
         }
 
-        Composer(onSend = onSend)
+        Composer(
+            uploading = state.uploading,
+            onSend = onSend,
+            onPickImage = onPickImage,
+            onPickFile = onPickFile,
+        )
     }
 }
 
@@ -227,6 +249,7 @@ private fun MessageBubble(
     val colors = MaterialTheme.colorScheme
     val mine = message.isMine
     val senderName = message.senderName
+    val attachment = message.attachment
     val bubbleShape = RoundedCornerShape(
         topStart = 18.dp,
         topEnd = 18.dp,
@@ -244,7 +267,13 @@ private fun MessageBubble(
             shadowElevation = if (mine) 0.dp else kasielElevation(),
             modifier = Modifier.widthIn(max = 280.dp),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            val imageOnly = attachment != null &&
+                (message.type == "image" || attachment.mimeType?.startsWith("image/") == true)
+            Column(
+                modifier = Modifier.padding(
+                    if (imageOnly) PaddingValues(4.dp) else PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ),
+            ) {
                 if (!mine && senderName != null) {
                     Text(
                         text = senderName,
@@ -252,11 +281,17 @@ private fun MessageBubble(
                         color = colors.primary,
                     )
                 }
-                Text(
-                    text = message.body,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (mine) colors.onPrimary else colors.onSurface,
-                )
+                attachment?.let { item ->
+                    AttachmentContent(attachment = item, type = message.type, mine = mine)
+                    if (message.body.isNotBlank()) Spacer(Modifier.height(6.dp))
+                }
+                if (message.body.isNotBlank()) {
+                    Text(
+                        text = message.body,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (mine) colors.onPrimary else colors.onSurface,
+                    )
+                }
                 Spacer(Modifier.height(2.dp))
                 Row(
                     modifier = Modifier.align(Alignment.End),
@@ -304,9 +339,23 @@ private fun MessageBubble(
 }
 
 @Composable
-private fun Composer(onSend: (String) -> Unit) {
+private fun Composer(
+    uploading: Boolean,
+    onSend: (String) -> Unit,
+    onPickImage: (Uri) -> Unit,
+    onPickFile: (Uri) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let(onPickImage) }
+
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(onPickFile) }
 
     fun submit() {
         val text = draft.trim()
@@ -327,9 +376,39 @@ private fun Composer(onSend: (String) -> Unit) {
         Row(
             modifier = Modifier
                 .height(52.dp)
-                .padding(start = 16.dp, end = 6.dp),
+                .padding(start = 4.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box {
+                IconButton(onClick = { menuOpen = true }, enabled = !uploading) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Anexar",
+                        tint = colors.primary,
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Foto") },
+                        onClick = {
+                            menuOpen = false
+                            imagePicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Documento") },
+                        onClick = {
+                            menuOpen = false
+                            filePicker.launch(arrayOf("*/*"))
+                        },
+                    )
+                }
+            }
             BasicTextField(
                 value = draft,
                 onValueChange = { draft = it },
@@ -350,19 +429,76 @@ private fun Composer(onSend: (String) -> Unit) {
                     innerTextField()
                 },
             )
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.primary)
-                    .clickable { submit() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = "Enviar",
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(20.dp),
+            if (uploading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp,
+                    color = colors.primary,
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary)
+                        .clickable { submit() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Enviar",
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentContent(
+    attachment: Attachment,
+    type: String,
+    mine: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val isImage = type == "image" || attachment.mimeType?.startsWith("image/") == true
+    if (isImage && attachment.url != null) {
+        AsyncImage(
+            model = attachment.url,
+            contentDescription = attachment.name ?: "Imagem",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .width(220.dp)
+                .height(150.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceVariant),
+        )
+    } else {
+        Row(
+            modifier = Modifier.widthIn(max = 240.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.List,
+                contentDescription = null,
+                tint = if (mine) colors.onPrimary else colors.primary,
+                modifier = Modifier.size(28.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = attachment.name ?: "Arquivo",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (mine) colors.onPrimary else colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = formatSize(attachment.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (mine) colors.onPrimary.copy(alpha = 0.75f) else colors.onSurfaceVariant,
                 )
             }
         }
@@ -371,6 +507,12 @@ private fun Composer(onSend: (String) -> Unit) {
 
 private val timeFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+
+private fun formatSize(bytes: Long): String = when {
+    bytes >= 1_048_576 -> "%.1f MB".format(bytes / 1_048_576.0)
+    bytes >= 1024 -> "%.1f KB".format(bytes / 1024.0)
+    else -> "$bytes B"
+}
 
 private fun formatTime(epochMillis: Long): String {
     if (epochMillis <= 0) return ""

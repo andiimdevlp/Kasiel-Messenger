@@ -29,6 +29,7 @@ data class MessageDto(
     val createdAt: Long = 0,
     val clientMessageId: String? = null,
     val replyToId: String? = null,
+    val attachment: AttachmentDto? = null,
 )
 
 @Serializable
@@ -43,6 +44,7 @@ data class SendMessageRequest(
     val type: String = "text",
     val body: String,
     val replyToId: String? = null,
+    val attachment: AttachmentDto? = null,
 )
 
 @Serializable

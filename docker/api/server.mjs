@@ -1,4 +1,4 @@
-// Kasiel Messenger — mock API para desenvolvimento.
+﻿// Kasiel Messenger — mock API para desenvolvimento.
 // Sem dependências: HTTP + WebSocket (RFC 6455) implementados com node:http/node:crypto.
 // Não usar em produção. Estado em memória, reinicia a cada restart.
 
@@ -22,6 +22,7 @@ const state = {
   reads: new Map(),
   otps: new Map(),
   sockets: new Set(),
+  uploads: new Map(),
   seq: 100,
 };
 
@@ -376,7 +377,9 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    const me = userFromRequest(req, url);
+    // URLs pré-assinadas de upload/download não exigem Bearer.
+    const isPresignedUpload = url.pathname.startsWith('/mock-upload/');
+    const me = isPresignedUpload ? state.users.get('u_lucas') : userFromRequest(req, url);
     if (!me) return problem(res, 401, 'unauthorized', 'Não autenticado', 'Token ausente ou inválido');
 
     // ---- perfil
@@ -511,23 +514,64 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // ---- anexos (stub)
+    // ---- anexos
     if (req.method === 'POST' && url.pathname === '/v1/attachments') {
       const body = await readBody(req);
-      const key = `uploads/${crypto.randomUUID()}-${(body.name || 'file').replace(/[^\w.\-]/g, '_')}`;
-      return sendJson(res, 201, {
+      const name = (body.name || 'file').replace(/[^\w.\-]/g, '_');
+      const key = `uploads/${crypto.randomUUID()}-${name}`;
+      const fileUrl = `${url.origin}/mock-upload/${key}`;
+      const attachment = {
         key,
-        uploadUrl: `${url.origin}/mock-upload/${key}`,
+        kind: body.kind || 'file',
+        name: body.name || name,
+        mimeType: body.mimeType || 'application/octet-stream',
+        size: Number(body.size || 0),
+        url: fileUrl,
+      };
+      state.uploads.set(key, { ...attachment, bytes: null });
+      return sendJson(res, 201, {
+        ...attachment,
+        uploadUrl: fileUrl,
+        downloadUrl: fileUrl,
         method: 'PUT',
         expiresIn: 900,
-        note: 'mock: upload não é persistido',
       });
     }
 
     if (req.method === 'PUT' && url.pathname.startsWith('/mock-upload/')) {
-      let received = 0;
-      for await (const chunk of req) received += chunk.length;
-      return sendJson(res, 200, { ok: true, bytes: received });
+      const key = decodeURIComponent(url.pathname.slice('/mock-upload/'.length));
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const bytes = Buffer.concat(chunks);
+      const current = state.uploads.get(key) || {
+        key,
+        kind: 'file',
+        name: key.split('/').pop(),
+        mimeType: 'application/octet-stream',
+        size: bytes.length,
+        url: `${url.origin}${url.pathname}`,
+      };
+      state.uploads.set(key, {
+        ...current,
+        bytes,
+        size: bytes.length,
+        mimeType: req.headers['content-type'] || current.mimeType,
+      });
+      return sendJson(res, 200, { ok: true, bytes: bytes.length, url: current.url });
+    }
+
+    if (req.method === 'GET' && url.pathname.startsWith('/mock-upload/')) {
+      const key = decodeURIComponent(url.pathname.slice('/mock-upload/'.length));
+      const item = state.uploads.get(key);
+      if (!item || !item.bytes) {
+        return problem(res, 404, 'attachment_not_found', 'Anexo não encontrado', key);
+      }
+      res.writeHead(200, {
+        'content-type': item.mimeType || 'application/octet-stream',
+        'content-length': item.bytes.length,
+        'cache-control': 'no-store',
+      });
+      return res.end(item.bytes);
     }
 
     return problem(res, 404, 'not_found', 'Rota não encontrada', `${req.method} ${url.pathname}`);

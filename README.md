@@ -5,15 +5,15 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0, 1 e 2 concluídas. O app autentica por OTP, restaura a sessão cifrada,
-> carrega conversas e histórico do backend, envia de forma otimista, recebe por WebSocket e mantém
-> uma fila offline com retry. O design v3.2 está fechado.
+> **Status:** Fases 0, 1 e 2 concluídas; Fase 3 parte 1 (mídia + WorkManager) concluída. O app
+> autentica por OTP, restaura a sessão cifrada, conversa em tempo real, envia texto/foto/documento,
+> mantém fila offline durável e retry. Grupos (criação) e enquete ficam para a parte 2.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
 - App: `app/` + `core/*` + `feature/*`
 
-![Chat](docs/assets/fase2/02-chat.png)
+![Mídia](docs/assets/fase3/01-midia.png)
 
 ---
 
@@ -21,6 +21,7 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
+| [`docs/09-fase-3.md`](docs/09-fase-3.md) | foto/documento, anexos, migração v2 e WorkManager |
 | [`docs/08-fase-2.md`](docs/08-fase-2.md) | conversas, Room, WebSocket, fila offline e retry |
 | [`docs/07-fase-1.md`](docs/07-fase-1.md) | sessão, OTP, Keystore, contatos, perfil e verificações |
 | [`docs/06-fase-0.md`](docs/06-fase-0.md) | fundação: módulos, tema, navegação e Hilt |
@@ -55,7 +56,7 @@ O app de debug aponta para `http://10.0.2.2:8085/`. Login: qualquer telefone e c
 ./gradlew testDebugUnitTest
 ```
 
-Cobre rede (MockWebServer), sessão (AuthRepository), contatos, filtros da home e contrato de mensagens.
+Cobre rede (MockWebServer), sessão, contatos, filtros, mensagens e contrato de anexos.
 
 ## Estrutura
 
@@ -69,7 +70,7 @@ Kasiel-Messenger/
 │   └── data/                   # sessão, contatos, conversas, mensagens e SessionSync
 ├── feature/
 │   ├── auth/                   # telefone + OTP
-│   ├── chat/                   # histórico, envio, status e retry
+│   ├── chat/                   # histórico, texto, foto/documento, status e retry
 │   ├── conversations/          # Home + ViewModel + teste
 │   ├── contacts/               # contatos da API
 │   └── settings/               # ajustes, perfil, seletor de tema

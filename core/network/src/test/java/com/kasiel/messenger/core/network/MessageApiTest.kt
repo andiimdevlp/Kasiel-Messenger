@@ -1,5 +1,7 @@
 package com.kasiel.messenger.core.network
 
+import com.kasiel.messenger.core.network.dto.AttachmentDto
+import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -116,4 +118,90 @@ class MessageApiTest {
         assertEquals("/v1/conversations/c_ana/messages", request.path)
         assertTrue(request.body.readUtf8().contains("client-1"))
     }
+
+    @Test
+    fun `createAttachment devolve url de upload`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(201)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    {
+                      "key": "uploads/a.png",
+                      "kind": "image",
+                      "name": "a.png",
+                      "mimeType": "image/png",
+                      "size": 10,
+                      "uploadUrl": "http://localhost/mock-upload/uploads/a.png",
+                      "downloadUrl": "http://localhost/mock-upload/uploads/a.png",
+                      "method": "PUT",
+                      "expiresIn": 900
+                    }
+                    """.trimIndent(),
+                ),
+        )
+
+        val upload = api.createAttachment(
+            CreateAttachmentRequest(name = "a.png", mimeType = "image/png", size = 10, kind = "image"),
+        )
+
+        assertEquals("uploads/a.png", upload.key)
+        assertTrue(upload.uploadUrl.contains("/mock-upload/"))
+        assertEquals("/v1/attachments", server.takeRequest().path)
+    }
+
+    @Test
+    fun `sendMessage com attachment preserva key e kind`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(201)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    {
+                      "id": "m_c_ana_10",
+                      "conversationId": "c_ana",
+                      "senderId": "u_lucas",
+                      "type": "image",
+                      "body": "",
+                      "seq": 10,
+                      "status": "SENT",
+                      "createdAt": 1765000000000,
+                      "clientMessageId": "client-img",
+                      "attachment": {
+                        "key": "uploads/a.png",
+                        "kind": "image",
+                        "name": "a.png",
+                        "mimeType": "image/png",
+                        "size": 10,
+                        "url": "http://localhost/mock-upload/uploads/a.png"
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+        )
+
+        val message = api.sendMessage(
+            "c_ana",
+            SendMessageRequest(
+                clientMessageId = "client-img",
+                type = "image",
+                body = "",
+                attachment = AttachmentDto(
+                    key = "uploads/a.png",
+                    kind = "image",
+                    name = "a.png",
+                    mimeType = "image/png",
+                    size = 10,
+                    url = "http://localhost/mock-upload/uploads/a.png",
+                ),
+            ),
+        )
+
+        assertEquals("image", message.type)
+        assertEquals("uploads/a.png", message.attachment?.key)
+        assertTrue(server.takeRequest().body.readUtf8().contains("uploads/a.png"))
+    }
+
 }

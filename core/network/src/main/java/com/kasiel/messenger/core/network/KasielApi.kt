@@ -1,6 +1,8 @@
 package com.kasiel.messenger.core.network
 
+import com.kasiel.messenger.core.network.dto.AttachmentUploadDto
 import com.kasiel.messenger.core.network.dto.AuthResponseDto
+import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
 import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
 import com.kasiel.messenger.core.network.dto.MessageDto
@@ -36,6 +38,9 @@ interface KasielApi {
 
     @GET("v1/contacts")
     suspend fun contacts(): ContactsResponseDto
+
+    @POST("v1/attachments")
+    suspend fun createAttachment(@Body body: CreateAttachmentRequest): AttachmentUploadDto
 
     @GET("v1/conversations")
     suspend fun conversations(): ConversationsResponseDto

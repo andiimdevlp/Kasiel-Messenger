@@ -1,12 +1,34 @@
 package com.kasiel.messenger.core.data.mapping
 
+import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Conversation
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
 import com.kasiel.messenger.core.database.entity.ConversationEntity
 import com.kasiel.messenger.core.database.entity.MessageEntity
+import com.kasiel.messenger.core.network.dto.AttachmentDto
 import com.kasiel.messenger.core.network.dto.ConversationDto
 import com.kasiel.messenger.core.network.dto.MessageDto
+import kotlinx.serialization.json.Json
+
+private val attachmentJson = Json { ignoreUnknownKeys = true }
+
+internal fun AttachmentDto.toDomain(): Attachment = Attachment(
+    key = key,
+    kind = kind,
+    name = name,
+    mimeType = mimeType,
+    size = size,
+    url = url,
+)
+
+internal fun encodeAttachment(dto: AttachmentDto?): String? =
+    dto?.let { attachmentJson.encodeToString(AttachmentDto.serializer(), it) }
+
+internal fun decodeAttachment(raw: String?): AttachmentDto? =
+    raw?.let {
+        runCatching { attachmentJson.decodeFromString(AttachmentDto.serializer(), it) }.getOrNull()
+    }
 
 internal fun ConversationDto.toEntity(currentUserId: String?): ConversationEntity {
     val other = participants.firstOrNull { it.id != currentUserId }
@@ -37,6 +59,8 @@ internal fun MessageDto.toEntity(senderName: String? = null): MessageEntity = Me
     senderId = senderId,
     senderName = senderName,
     body = body.orEmpty(),
+    type = type,
+    attachmentJson = encodeAttachment(attachment),
     seq = seq,
     status = MessageStatus.SENT.name,
     createdAt = createdAt,
@@ -53,4 +77,6 @@ internal fun MessageEntity.toDomain(currentUserId: String?): Message = Message(
     status = runCatching { MessageStatus.valueOf(status) }.getOrDefault(MessageStatus.SENT),
     createdAt = createdAt,
     isMine = senderId == currentUserId,
+    type = type,
+    attachment = decodeAttachment(attachmentJson)?.toDomain(),
 )

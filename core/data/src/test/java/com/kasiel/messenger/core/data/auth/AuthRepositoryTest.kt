@@ -3,7 +3,9 @@
 import com.kasiel.messenger.core.data.contacts.ContactsRepository
 import com.kasiel.messenger.core.network.KasielApi
 import com.kasiel.messenger.core.network.dto.AuthResponseDto
+import com.kasiel.messenger.core.network.dto.AttachmentUploadDto
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
+import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
 import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
 import com.kasiel.messenger.core.network.dto.MessageDto
 import com.kasiel.messenger.core.network.dto.MessagesResponseDto
@@ -144,6 +146,16 @@ class AuthRepositoryTest {
                 UserDto(id = "u_pedro", name = "Pedro Costa", phone = "+55 11 99999-0001", online = false),
             ),
         )
+        override suspend fun createAttachment(body: CreateAttachmentRequest): AttachmentUploadDto =
+            AttachmentUploadDto(
+                key = "uploads/test.png",
+                name = body.name,
+                mimeType = body.mimeType,
+                size = body.size,
+                uploadUrl = "http://localhost/upload",
+                downloadUrl = "http://localhost/mock-upload/uploads/test.png",
+            )
+
         override suspend fun conversations(): ConversationsResponseDto = ConversationsResponseDto()
 
         override suspend fun messages(
