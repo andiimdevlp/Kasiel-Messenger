@@ -91,6 +91,7 @@ A política de privacidade rascunho está em [`PRIVACY.md`](../PRIVACY.md).
 | Versão | `versionCode 2`, `versionName 0.2.0` |
 | Smoke | APK de release instalado e abriu a tela de login |
 | CI | passou a rodar `:app:assembleRelease` (sem keystore) |
+| CI no GitHub | run #21 verde (debug + release + 18 testes) |
 
 ![Release](assets/fase5/01-release.png)
 
