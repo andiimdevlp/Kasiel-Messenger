@@ -66,7 +66,7 @@ rebuilde/instale. O manifest de debug já permite cleartext.
 | conversa entre eles | “Kauã” para Anderson e “Anderson” para Kauã |
 | mensagens iniciais | visíveis |
 | backend | teste automatizado dos dois logins e mensagem cruzada |
-| CI | Android + backend verdes |
+| CI | run #27 verde (Android + backend) |
 
 ## 5. Limitações
 
