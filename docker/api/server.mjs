@@ -24,6 +24,7 @@ const state = {
   sockets: new Set(),
   uploads: new Map(),
   pollVotes: new Map(),
+  pushTokens: new Map(),
   seq: 100,
 };
 
@@ -382,6 +383,19 @@ const server = http.createServer(async (req, res) => {
     const isPresignedUpload = url.pathname.startsWith('/mock-upload/');
     const me = isPresignedUpload ? state.users.get('u_lucas') : userFromRequest(req, url);
     if (!me) return problem(res, 401, 'unauthorized', 'Não autenticado', 'Token ausente ou inválido');
+
+    // ---- push
+    if (req.method === 'POST' && url.pathname === '/v1/push/token') {
+      const body = await readBody(req);
+      if (!body.token) return problem(res, 422, 'token_required', 'Token obrigatório', 'Envie token');
+      state.pushTokens.set(`${me.id}:${body.token}`, {
+        userId: me.id,
+        token: body.token,
+        platform: body.platform || 'android',
+        registeredAt: now(),
+      });
+      return sendJson(res, 202, { ok: true });
+    }
 
     // ---- perfil
     if (req.method === 'GET' && url.pathname === '/v1/me') {

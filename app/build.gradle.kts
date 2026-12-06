@@ -16,6 +16,15 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        val fcmAppId = providers.gradleProperty("kasiel.fcmAppId").orNull ?: ""
+        val fcmApiKey = providers.gradleProperty("kasiel.fcmApiKey").orNull ?: ""
+        val fcmProjectId = providers.gradleProperty("kasiel.fcmProjectId").orNull ?: ""
+        val fcmSenderId = providers.gradleProperty("kasiel.fcmSenderId").orNull ?: ""
+        buildConfigField("String", "FCM_APP_ID", "\"$fcmAppId\"")
+        buildConfigField("String", "FCM_API_KEY", "\"$fcmApiKey\"")
+        buildConfigField("String", "FCM_PROJECT_ID", "\"$fcmProjectId\"")
+        buildConfigField("String", "FCM_SENDER_ID", "\"$fcmSenderId\"")
     }
 
     buildTypes {
@@ -64,8 +73,10 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("com.squareup.okhttp3:logging-interceptor:5.5.1")
+    implementation("com.google.firebase:firebase-messaging:26.0.2")
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.hilt:hilt-work:1.4.0")

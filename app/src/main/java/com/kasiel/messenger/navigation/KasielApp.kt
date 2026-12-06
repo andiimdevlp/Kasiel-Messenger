@@ -18,6 +18,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import com.kasiel.messenger.feature.conversations.ConversationsRoute
 import com.kasiel.messenger.feature.conversations.NewGroupRoute
 import com.kasiel.messenger.feature.settings.ProfileRoute
 import com.kasiel.messenger.feature.settings.SettingsRoute
+import com.kasiel.messenger.notifications.DeepLinkBus
 
 object Routes {
     const val CONVERSATIONS = "conversations"
@@ -109,6 +112,13 @@ private fun MainScaffold(
     onSignOut: () -> Unit,
 ) {
     val navController = rememberNavController()
+    val pendingChat by DeepLinkBus.pending.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingChat) {
+        val conversationId = pendingChat ?: return@LaunchedEffect
+        navController.navigate(Routes.chat(conversationId)) { launchSingleTop = true }
+        DeepLinkBus.consume()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = currentDestination?.hierarchy?.any { destination ->

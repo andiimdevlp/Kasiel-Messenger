@@ -14,6 +14,8 @@ import com.kasiel.messenger.core.network.dto.OtpRequest
 import com.kasiel.messenger.core.network.dto.ReadRequest
 import com.kasiel.messenger.core.network.dto.ReadResponse
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
+import com.kasiel.messenger.core.network.dto.PushTokenRequest
+import com.kasiel.messenger.core.network.dto.PushTokenResponse
 import com.kasiel.messenger.core.network.dto.UpdateProfileRequest
 import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.UserDto
@@ -32,6 +34,9 @@ interface KasielApi {
 
     @POST("v1/auth/verify")
     suspend fun verify(@Body body: VerifyRequest): AuthResponseDto
+
+    @POST("v1/push/token")
+    suspend fun registerPushToken(@Body body: PushTokenRequest): PushTokenResponse
 
     @GET("v1/me")
     suspend fun me(): UserDto

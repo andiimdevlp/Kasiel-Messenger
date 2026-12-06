@@ -5,6 +5,7 @@ import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
 import com.kasiel.messenger.core.network.dto.CreateConversationRequest
 import com.kasiel.messenger.core.network.dto.PollDto
 import com.kasiel.messenger.core.network.dto.PollOptionDto
+import com.kasiel.messenger.core.network.dto.PushTokenRequest
 import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import kotlinx.coroutines.test.runTest
@@ -266,6 +267,25 @@ class MessageApiTest {
         val request = server.takeRequest()
         assertEquals("/v1/conversations/c_ana/messages/m1/vote", request.path)
         assertTrue(request.body.readUtf8().contains("opt_1"))
+    }
+
+
+    @Test
+    fun `registerPushToken envia token e plataforma`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(202)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"ok":true}"""),
+        )
+
+        api.registerPushToken(PushTokenRequest(token = "fcm-123", platform = "android"))
+
+        val request = server.takeRequest()
+        assertEquals("/v1/push/token", request.path)
+        val body = request.body.readUtf8()
+        assertTrue(body.contains("fcm-123"))
+        assertTrue(body.contains("android"))
     }
 
 }

@@ -11,6 +11,8 @@ import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
 import com.kasiel.messenger.core.network.dto.CreateConversationRequest
 import com.kasiel.messenger.core.network.dto.PollDto
 import com.kasiel.messenger.core.network.dto.PollOptionDto
+import com.kasiel.messenger.core.network.dto.PushTokenRequest
+import com.kasiel.messenger.core.network.dto.PushTokenResponse
 import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.MessageDto
 import com.kasiel.messenger.core.network.dto.MessagesResponseDto
@@ -160,6 +162,8 @@ class AuthRepositoryTest {
                 uploadUrl = "http://localhost/upload",
                 downloadUrl = "http://localhost/mock-upload/uploads/test.png",
             )
+
+        override suspend fun registerPushToken(body: PushTokenRequest): PushTokenResponse = PushTokenResponse()
 
         override suspend fun conversations(): ConversationsResponseDto = ConversationsResponseDto()
 
