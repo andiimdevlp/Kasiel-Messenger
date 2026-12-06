@@ -66,6 +66,7 @@ Nenhuma alteração no Android é necessária.
 | path traversal | rejeitado |
 | default local | OK |
 | S3 sem config | falha explícita |
+| CI no GitHub | run #25 verde (backend 7 + Android 18) |
 
 ## 6. Limitações
 
