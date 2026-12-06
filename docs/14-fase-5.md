@@ -76,3 +76,23 @@ A política de privacidade rascunho está em [`PRIVACY.md`](../PRIVACY.md).
 2. Criar o projeto Firebase e validar push real.
 3. Definir provedor de SMS.
 4. Subir o backend Ktor mínimo e trocar a URL do app.
+
+---
+
+## 7. Execução local (06/12/2026)
+
+| Item | Resultado |
+| --- | --- |
+| Keystore | gerado em `~/.kasiel/kasiel-release.jks` (fora do repositório) |
+| Configuração | `keystore.properties` local, coberto pelo `.gitignore` |
+| R8 | `isMinifyEnabled=true` + `isShrinkResources=true` |
+| APK de release | **2,51 MB**, assinado V2 |
+| AAB de release | **5,71 MB** |
+| Versão | `versionCode 2`, `versionName 0.2.0` |
+| Smoke | APK de release instalado e abriu a tela de login |
+| CI | passou a rodar `:app:assembleRelease` (sem keystore) |
+
+![Release](assets/fase5/01-release.png)
+
+> O keystore atual é **de teste local**. Para publicar, gere um keystore de produção, guarde-o em
+> cofre e configure os mesmos campos em `keystore.properties` no ambiente de release.

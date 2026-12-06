@@ -6,9 +6,10 @@ offline-first e notificações em tempo real.
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
 > **Status:** Fases 0–3 concluídas; Fase 4 partes 1–4 concluídas (notificações, deep links, FCM,
-> áudio, preferências, contatos e silenciar conversa). Fase 5 iniciada com privacidade e checklist
-> de publicação. O app autentica por OTP, conversa em tempo real, envia texto/foto/documento/áudio,
-> cria grupos e enquetes, mantém fila offline durável e notifica em segundo plano.
+> áudio, preferências, contatos e silenciar conversa). Fase 5 em execução: build de release
+> assinado com R8, AAB e política de privacidade. O app autentica por OTP, conversa em tempo real,
+> envia texto/foto/documento/áudio, cria grupos e enquetes, mantém fila offline durável e notifica
+> em segundo plano.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)

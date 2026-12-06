@@ -36,7 +36,7 @@ jobs:
       - name: Build e testes
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug :app:assembleRelease testDebugUnitTest --no-daemon --stacktrace
 
       - name: Guardar APK de debug
         uses: actions/upload-artifact@v4
