@@ -1,4 +1,4 @@
-# Fase 2 — conversas, mensagens e fila offline
+﻿# Fase 2 — conversas, mensagens e fila offline
 
 Status: **concluída e verificada em emulador** (API 33) em 06/12/2026.
 
@@ -83,7 +83,8 @@ WebSocket message.new
 | WS de entrada | mensagem enviada como Ana apareceu sem nenhum GET |
 | Offline | modo avião: 5 tentativas, bolha “falhou · tentar” |
 | Retry | rede de volta + toque: `POST` 201 e mensagem enviada |
-| Sem duplicata | uma única bolha após o retry (idempotência por `clientMessageId`) |
+| Sem duplicata | uma única bolha após o retry (idempotência por clientMessageId) |
+| CI no GitHub | run #6 verde (build + 13 testes) |
 
 ![Offline](assets/fase2/05-offline-falhou.png)
 ![Reenviado](assets/fase2/06-reenviado.png)
