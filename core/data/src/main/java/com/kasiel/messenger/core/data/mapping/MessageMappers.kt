@@ -4,11 +4,14 @@ import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Conversation
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
+import com.kasiel.messenger.core.data.model.Poll
+import com.kasiel.messenger.core.data.model.PollOption
 import com.kasiel.messenger.core.database.entity.ConversationEntity
 import com.kasiel.messenger.core.database.entity.MessageEntity
 import com.kasiel.messenger.core.network.dto.AttachmentDto
 import com.kasiel.messenger.core.network.dto.ConversationDto
 import com.kasiel.messenger.core.network.dto.MessageDto
+import com.kasiel.messenger.core.network.dto.PollDto
 import kotlinx.serialization.json.Json
 
 private val attachmentJson = Json { ignoreUnknownKeys = true }
@@ -29,6 +32,17 @@ internal fun decodeAttachment(raw: String?): AttachmentDto? =
     raw?.let {
         runCatching { attachmentJson.decodeFromString(AttachmentDto.serializer(), it) }.getOrNull()
     }
+
+internal fun encodePoll(dto: PollDto?): String? =
+    dto?.let { attachmentJson.encodeToString(PollDto.serializer(), it) }
+
+internal fun decodePoll(raw: String?): PollDto? =
+    raw?.let { runCatching { attachmentJson.decodeFromString(PollDto.serializer(), it) }.getOrNull() }
+
+internal fun PollDto.toDomain(): Poll = Poll(
+    question = question,
+    options = options.map { PollOption(id = it.id, text = it.text, votes = it.votes) },
+)
 
 internal fun ConversationDto.toEntity(currentUserId: String?): ConversationEntity {
     val other = participants.firstOrNull { it.id != currentUserId }
@@ -61,6 +75,7 @@ internal fun MessageDto.toEntity(senderName: String? = null): MessageEntity = Me
     body = body.orEmpty(),
     type = type,
     attachmentJson = encodeAttachment(attachment),
+    pollJson = encodePoll(poll),
     seq = seq,
     status = MessageStatus.SENT.name,
     createdAt = createdAt,
@@ -79,4 +94,5 @@ internal fun MessageEntity.toDomain(currentUserId: String?): Message = Message(
     isMine = senderId == currentUserId,
     type = type,
     attachment = decodeAttachment(attachmentJson)?.toDomain(),
+    poll = decodePoll(pollJson)?.toDomain(),
 )

@@ -18,6 +18,29 @@ data class ConversationDto(
 data class ConversationsResponseDto(val items: List<ConversationDto> = emptyList())
 
 @Serializable
+data class CreateConversationRequest(
+    val kind: String,
+    val title: String? = null,
+    val participantIds: List<String> = emptyList(),
+)
+
+@Serializable
+data class PollOptionDto(
+    val id: String,
+    val text: String,
+    val votes: Int = 0,
+)
+
+@Serializable
+data class PollDto(
+    val question: String,
+    val options: List<PollOptionDto> = emptyList(),
+)
+
+@Serializable
+data class VoteRequest(val optionId: String)
+
+@Serializable
 data class MessageDto(
     val id: String,
     val conversationId: String,
@@ -30,6 +53,7 @@ data class MessageDto(
     val clientMessageId: String? = null,
     val replyToId: String? = null,
     val attachment: AttachmentDto? = null,
+    val poll: PollDto? = null,
 )
 
 @Serializable
@@ -45,6 +69,7 @@ data class SendMessageRequest(
     val body: String,
     val replyToId: String? = null,
     val attachment: AttachmentDto? = null,
+    val poll: PollDto? = null,
 )
 
 @Serializable

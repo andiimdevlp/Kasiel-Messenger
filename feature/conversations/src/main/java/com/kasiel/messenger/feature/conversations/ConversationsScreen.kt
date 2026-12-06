@@ -52,6 +52,7 @@ import com.kasiel.messenger.core.designsystem.theme.kasielElevation
 @Composable
 fun ConversationsRoute(
     onOpenChat: (id: String) -> Unit,
+    onNewGroup: () -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,6 +61,7 @@ fun ConversationsRoute(
         onFilterSelected = viewModel::selectFilter,
         onRetry = viewModel::refresh,
         onOpenChat = { conversation -> onOpenChat(conversation.id) },
+        onNewGroup = onNewGroup,
     )
 }
 
@@ -69,6 +71,7 @@ fun ConversationsScreen(
     onFilterSelected: (ConversationFilter) -> Unit,
     onOpenChat: (Conversation) -> Unit,
     onRetry: () -> Unit,
+    onNewGroup: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val extras = KasielTheme.extra
@@ -117,7 +120,7 @@ fun ConversationsScreen(
                     .padding(top = 8.dp, end = 16.dp),
             ) {
                 HeroAction(Icons.Filled.Search, "Buscar")
-                HeroAction(Icons.Filled.Edit, "Nova conversa")
+                HeroAction(Icons.Filled.Edit, "Nova conversa", onClick = onNewGroup)
             }
             SearchField(
                 modifier = Modifier
@@ -218,7 +221,7 @@ fun ConversationsScreen(
 }
 
 @Composable
-private fun HeroAction(icon: ImageVector, description: String) {
+private fun HeroAction(icon: ImageVector, description: String, onClick: () -> Unit = {}) {
     Box(
         modifier = Modifier.size(48.dp),
         contentAlignment = Alignment.Center,
@@ -228,7 +231,7 @@ private fun HeroAction(icon: ImageVector, description: String) {
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.18f))
-                .clickable(onClick = {}),
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

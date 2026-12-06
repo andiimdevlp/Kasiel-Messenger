@@ -23,6 +23,7 @@ const state = {
   otps: new Map(),
   sockets: new Set(),
   uploads: new Map(),
+  pollVotes: new Map(),
   seq: 100,
 };
 
@@ -442,11 +443,35 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { items, hasMore: items.length === limit });
       }
 
+      const voteMatch = url.pathname.match(/^\/v1\/conversations\/([^/]+)\/messages\/([^/]+)\/vote$/);
+      if (req.method === 'POST' && voteMatch) {
+        const body = await readBody(req);
+        const message = state.messages.get(voteMatch[2]);
+        if (!message || message.conversationId !== conv.id) {
+          return problem(res, 404, 'message_not_found', 'Mensagem não encontrada', voteMatch[2]);
+        }
+        if (!message.poll) {
+          return problem(res, 422, 'not_a_poll', 'Não é enquete', 'Mensagem sem poll');
+        }
+        const option = message.poll.options.find((o) => o.id === body.optionId);
+        if (!option) return problem(res, 422, 'option_required', 'Opção inválida', 'Envie optionId');
+        const voters = state.pollVotes.get(message.id) || new Set();
+        if (!voters.has(me.id)) {
+          voters.add(me.id);
+          state.pollVotes.set(message.id, voters);
+          option.votes = Number(option.votes || 0) + 1;
+        }
+        broadcast('message.updated', message, {
+          only: (c) => conv.participantIds.includes(c.userId),
+        });
+        return sendJson(res, 200, message);
+      }
+
       if (req.method === 'POST' && convMatch[2] === '/messages') {
         const body = await readBody(req);
         const clientMessageId = body.clientMessageId;
         if (!clientMessageId) return problem(res, 422, 'client_message_id_required', 'clientMessageId obrigatório', 'Use UUID para idempotência');
-        if (!body.body && !body.attachment) return problem(res, 422, 'empty_message', 'Mensagem vazia', 'Envie body ou attachment');
+        if (!body.body && !body.attachment && !body.poll) return problem(res, 422, 'empty_message', 'Mensagem vazia', 'Envie body ou attachment');
 
         const existingId = state.clientIds.get(clientMessageId);
         if (existingId) return sendJson(res, 200, state.messages.get(existingId)); // idempotente
@@ -459,6 +484,16 @@ const server = http.createServer(async (req, res) => {
           type: body.type || 'text',
           body: body.body || null,
           attachment: body.attachment || null,
+          poll: body.poll
+            ? {
+                question: body.poll.question,
+                options: (body.poll.options || []).map((o, i) => ({
+                  id: o.id || `opt_${i + 1}`,
+                  text: o.text,
+                  votes: Number(o.votes || 0),
+                })),
+              }
+            : null,
           seq,
           status: 'SENT',
           createdAt: now(),

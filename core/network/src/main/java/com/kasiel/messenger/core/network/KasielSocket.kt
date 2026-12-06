@@ -98,12 +98,14 @@ class KasielSocket(
                 json.decodeFromString<SocketEnvelope>(text)
             }.getOrNull() ?: return
 
-            if (envelope.type != "message.new") return
             val data = envelope.data ?: return
             val message = runCatching {
                 json.decodeFromJsonElement<MessageDto>(data)
             }.getOrNull() ?: return
-            _events.tryEmit(RealtimeEvent.MessageNew(message))
+            when (envelope.type) {
+                "message.new" -> _events.tryEmit(RealtimeEvent.MessageNew(message))
+                "message.updated" -> _events.tryEmit(RealtimeEvent.MessageUpdated(message))
+            }
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {

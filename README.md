@@ -5,9 +5,9 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0, 1 e 2 concluídas; Fase 3 parte 1 (mídia + WorkManager) concluída. O app
-> autentica por OTP, restaura a sessão cifrada, conversa em tempo real, envia texto/foto/documento,
-> mantém fila offline durável e retry. Grupos (criação) e enquete ficam para a parte 2.
+> **Status:** Fases 0, 1, 2 e 3 concluídas. O app autentica por OTP, restaura a sessão cifrada,
+> conversa em tempo real, envia texto/foto/documento, cria grupos e enquetes, mantém fila offline
+> durável e retry.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
@@ -21,7 +21,7 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
-| [`docs/09-fase-3.md`](docs/09-fase-3.md) | foto/documento, anexos, migração v2 e WorkManager |
+| [`docs/09-fase-3.md`](docs/09-fase-3.md) | mídia, grupos, enquete, migrações v2/v3 e WorkManager |
 | [`docs/08-fase-2.md`](docs/08-fase-2.md) | conversas, Room, WebSocket, fila offline e retry |
 | [`docs/07-fase-1.md`](docs/07-fase-1.md) | sessão, OTP, Keystore, contatos, perfil e verificações |
 | [`docs/06-fase-0.md`](docs/06-fase-0.md) | fundação: módulos, tema, navegação e Hilt |

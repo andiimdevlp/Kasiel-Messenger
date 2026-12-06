@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,8 +43,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +73,7 @@ import coil3.compose.AsyncImage
 import com.kasiel.messenger.core.data.model.Attachment
 import com.kasiel.messenger.core.data.model.Message
 import com.kasiel.messenger.core.data.model.MessageStatus
+import com.kasiel.messenger.core.data.model.Poll
 import com.kasiel.messenger.core.designsystem.component.KasielAvatar
 import com.kasiel.messenger.core.designsystem.component.StatusBarIcons
 import com.kasiel.messenger.core.designsystem.theme.kasielElevation
@@ -89,6 +95,8 @@ fun ChatRoute(
         onRetry = viewModel::retry,
         onPickImage = viewModel::sendImage,
         onPickFile = viewModel::sendFile,
+        onCreatePoll = viewModel::sendPoll,
+        onVote = viewModel::vote,
     )
 }
 
@@ -100,8 +108,12 @@ private fun ChatScreen(
     onRetry: (String) -> Unit,
     onPickImage: (Uri) -> Unit,
     onPickFile: (Uri) -> Unit,
+    onCreatePoll: (String, List<String>) -> Unit,
+    onVote: (String, String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    var viewerUrl by remember { mutableStateOf<String?>(null) }
+    var pollDialogOpen by remember { mutableStateOf(false) }
     StatusBarIcons(background = colors.background)
 
     Column(
@@ -179,7 +191,12 @@ private fun ChatScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(state.messages, key = { it.id }) { message ->
-                            MessageBubble(message = message, onRetry = onRetry)
+                            MessageBubble(
+                                message = message,
+                                onRetry = onRetry,
+                                onImageClick = { viewerUrl = it },
+                                onVote = onVote,
+                            )
                         }
                     }
                 }
@@ -197,9 +214,43 @@ private fun ChatScreen(
 
         Composer(
             uploading = state.uploading,
+            uploadProgress = state.uploadProgress,
             onSend = onSend,
             onPickImage = onPickImage,
             onPickFile = onPickFile,
+            onCreatePollClick = { pollDialogOpen = true },
+        )
+    }
+
+    viewerUrl?.let { url ->
+        Dialog(
+            onDismissRequest = { viewerUrl = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable { viewerUrl = null },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = "Imagem",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+
+    if (pollDialogOpen) {
+        PollDialog(
+            onDismiss = { pollDialogOpen = false },
+            onCreate = { question, options ->
+                onCreatePoll(question, options)
+                pollDialogOpen = false
+            },
         )
     }
 }
@@ -245,6 +296,8 @@ private fun EmptyChat(title: String, modifier: Modifier = Modifier) {
 private fun MessageBubble(
     message: Message,
     onRetry: (String) -> Unit,
+    onImageClick: (String) -> Unit,
+    onVote: (String, String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val mine = message.isMine
@@ -281,8 +334,21 @@ private fun MessageBubble(
                         color = colors.primary,
                     )
                 }
+                message.poll?.let { poll ->
+                    PollContent(
+                        poll = poll,
+                        mine = mine,
+                        onVote = { optionId -> onVote(message.id, optionId) },
+                    )
+                    if (message.body.isNotBlank()) Spacer(Modifier.height(6.dp))
+                }
                 attachment?.let { item ->
-                    AttachmentContent(attachment = item, type = message.type, mine = mine)
+                    AttachmentContent(
+                        attachment = item,
+                        type = message.type,
+                        mine = mine,
+                        onImageClick = onImageClick,
+                    )
                     if (message.body.isNotBlank()) Spacer(Modifier.height(6.dp))
                 }
                 if (message.body.isNotBlank()) {
@@ -341,9 +407,11 @@ private fun MessageBubble(
 @Composable
 private fun Composer(
     uploading: Boolean,
+    uploadProgress: Int,
     onSend: (String) -> Unit,
     onPickImage: (Uri) -> Unit,
     onPickFile: (Uri) -> Unit,
+    onCreatePollClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -407,6 +475,13 @@ private fun Composer(
                             filePicker.launch(arrayOf("*/*"))
                         },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Enquete") },
+                        onClick = {
+                            menuOpen = false
+                            onCreatePollClick()
+                        },
+                    )
                 }
             }
             BasicTextField(
@@ -430,11 +505,18 @@ private fun Composer(
                 },
             )
             if (uploading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    strokeWidth = 2.dp,
-                    color = colors.primary,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.primary,
+                    )
+                    Text(
+                        text = "$uploadProgress%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
             } else {
                 Box(
                     modifier = Modifier
@@ -461,6 +543,7 @@ private fun AttachmentContent(
     attachment: Attachment,
     type: String,
     mine: Boolean,
+    onImageClick: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val isImage = type == "image" || attachment.mimeType?.startsWith("image/") == true
@@ -473,7 +556,8 @@ private fun AttachmentContent(
                 .width(220.dp)
                 .height(150.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceVariant),
+                .background(colors.surfaceVariant)
+                .clickable { attachment.url?.let(onImageClick) },
         )
     } else {
         Row(
@@ -500,6 +584,148 @@ private fun AttachmentContent(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (mine) colors.onPrimary.copy(alpha = 0.75f) else colors.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PollContent(
+    poll: Poll,
+    mine: Boolean,
+    onVote: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val textColor = if (mine) colors.onPrimary else colors.onSurface
+    val base = if (mine) colors.onPrimary.copy(alpha = 0.12f) else colors.surfaceVariant
+    val accent = if (mine) colors.onPrimary.copy(alpha = 0.28f) else colors.primary.copy(alpha = 0.22f)
+
+    Column(modifier = Modifier.width(260.dp)) {
+        Text(
+            text = poll.question,
+            style = MaterialTheme.typography.titleSmall,
+            color = textColor,
+        )
+        Spacer(Modifier.height(10.dp))
+        poll.options.forEach { option ->
+            val fraction = if (poll.totalVotes == 0) {
+                0f
+            } else {
+                option.votes.toFloat() / poll.totalVotes
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(base)
+                    .clickable { onVote(option.id) },
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .background(accent),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = option.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = textColor,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = option.votes.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = textColor,
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Text(
+            text = "${poll.totalVotes} voto(s) · toque para votar",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (mine) colors.onPrimary.copy(alpha = 0.75f) else colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PollDialog(
+    onDismiss: () -> Unit,
+    onCreate: (String, List<String>) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var question by rememberSaveable { mutableStateOf("") }
+    var options by rememberSaveable { mutableStateOf(listOf("", "")) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "Nova enquete",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it },
+                    label = { Text("Pergunta") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                options.forEachIndexed { index, value ->
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { newValue ->
+                            options = options.toMutableList().also { it[index] = newValue }
+                        },
+                        label = { Text("Opção ${index + 1}") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { if (options.size < 4) options = options + "" },
+                        enabled = options.size < 4,
+                    ) {
+                        Text("Adicionar opção")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancelar")
+                    }
+                    TextButton(
+                        onClick = {
+                            onCreate(
+                                question,
+                                options.filter { it.isNotBlank() },
+                            )
+                        },
+                        enabled = question.isNotBlank() && options.count { it.isNotBlank() } >= 2,
+                    ) {
+                        Text("Criar")
+                    }
+                }
             }
         }
     }

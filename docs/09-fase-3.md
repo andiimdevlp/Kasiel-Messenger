@@ -1,120 +1,118 @@
-# Fase 3 (parte 1) — mídia e fila durável
+# Fase 3 — mídia, grupos e enquete
 
 Status: **concluída e verificada em emulador** (API 33) em 06/12/2026.
 
 ![Mídia](assets/fase3/01-midia.png)
+![Enquete](assets/fase3/02-enquete.png)
 
-Esta parte entrega **foto e documento no chat** e a **fila offline com WorkManager**. A criação de
-grupos e a enquete ficam para a parte 2 (3B), descritas no fim.
+Esta fase entrega **foto/documento**, **progresso e visualizador**, **criação de grupo**, **enquete com
+voto** e a **fila offline durável com WorkManager**.
 
 ---
 
 ## 1. Mídia
 
-### No app
+- `MediaRepository`: Photo Picker/OpenDocument → `POST /v1/attachments` → `PUT` pré-assinado →
+  `Attachment(key, kind, name, mimeType, size, url)`.
+- Upload com **progresso** (0–100%) via `ProgressRequestBody`; a UI mostra o percentual no composer.
+- Bolhas de imagem (Coil 3.6.3) e documento (ícone, nome, tamanho).
+- Toque na imagem abre **visualizador em tela cheia** (`Dialog` + `ContentScale.Fit`).
+- Menu **+**: Foto, Documento e Enquete.
 
-- `:core:data` ganhou `MediaRepository`:
-  1. lê `Uri` do Photo Picker/OpenDocument;
-  2. `POST /v1/attachments` para obter a URL pré-assinada;
-  3. `PUT` dos bytes com o `Content-Type`;
-  4. devolve `Attachment(key, kind, name, mimeType, size, url)`.
-- O chat tem menu **+** com **Foto** (Photo Picker) e **Documento** (OpenDocument).
-- Bolhas:
-  - imagem via Coil 3.6.3, 220×150, cantos arredondados;
-  - documento com ícone, nome e tamanho;
-  - status “enviando…”, horário e “falhou · tentar” continuam iguais.
-- O corpo da mensagem aceita texto junto do anexo (legenda).
-
-### No mock
+### Mock
 
 | Método | Rota | Uso |
 | --- | --- | --- |
 | POST | `/v1/attachments` | metadados + `uploadUrl`/`downloadUrl` |
 | PUT | `/mock-upload/{key}` | grava bytes em memória |
-| GET | `/mock-upload/{key}` | serve a imagem/documento |
-| POST | `/v1/conversations/{id}/messages` | aceita `attachment` |
-
-As rotas `/mock-upload/` são **públicas** (URL pré-assinada não leva Bearer).
-
-### Banco v2
-
-Migração `1 → 2` adiciona `type` e `attachmentJson` em `messages` e `outbox`; o JSON do anexo é
-serializado com `kotlinx.serialization` e sobrevive a reinício/offline.
+| GET | `/mock-upload/{key}` | serve a imagem/documento (público) |
 
 ---
 
-## 2. Fila durável (WorkManager)
+## 2. Grupos
+
+- Tela **Novo grupo**: nome, lista de contatos com seleção e contador.
+- `ConversationsRepository.createGroup()` → `POST /v1/conversations` com
+  `{ kind: "group", title, participantIds }`.
+- O mock cria a conversa, inclui o usuário atual e devolve os participantes.
+- Ao criar, abre o chat do grupo; o header mostra “grupo”.
+
+### Bug corrigido
+
+`CreateConversationRequest.kind` tinha valor default e o `Json` omitia o campo, então o mock criava
+`direct`. O campo passou a ser obrigatório na serialização; verificado com `kind: group` no mock e
+subtítulo “grupo” na UI.
+
+---
+
+## 3. Enquete
+
+- `PollDto(question, options[id,text,votes])` dentro da mensagem `type=poll`.
+- Banco **v3** (migração `2 → 3`) adiciona `pollJson` em `messages` e `outbox`.
+- Criação: pergunta + 2 a 4 opções.
+- Voto: `POST /v1/conversations/{id}/messages/{messageId}/vote` com `optionId`; o mock deduplica por
+  usuário e incrementa a opção.
+- Atualização chega por WebSocket (`message.updated`) e também pela resposta do POST.
+- Bolha mostra barras proporcionais, contagem por opção e total.
+
+![Enquete](assets/fase3/02-enquete.png)
+
+---
+
+## 4. Fila durável
 
 - `OutboxWorker` (`@HiltWorker`) executa `MessageRepository.processPendingNow()`.
-- `KasielApp` implementa `Configuration.Provider`, injeta `HiltWorkerFactory` e chama
-  `WorkManager.initialize` no `onCreate` antes do `SessionSync`.
-- Cada envio/retry enfileira um `OneTimeWorkRequest` único (`kasiel-outbox`) com
-  `NetworkType.CONNECTED` e backoff exponencial.
-- O worker recarrega o token do Keystore se o processo tiver acabado de nascer, então funciona
-  **sem a UI aberta**.
+- `KasielApp` inicializa o `WorkManager` com `HiltWorkerFactory` no `onCreate`.
+- Envio/retry agenda trabalho único com `NetworkType.CONNECTED` e backoff exponencial.
+- O worker recarrega o token do Keystore quando o processo nasce só para o trabalho.
 
 ---
 
-## 3. Regressão 0–2 antes da fase
+## 5. Verificação
 
 | Verificação | Resultado |
 | --- | --- |
-| build limpo + lint | sucesso, **0 errors / 5 warnings** |
-| testes | **13/13**, 0 falhas |
-| login, contatos, perfil | OK |
-| conversas, histórico, envio | OK |
-| WS de entrada | OK |
-| offline + retry | OK, sem duplicata |
-| grupo (conversa existente) | OK |
-| logout e novo login | OK |
-
----
-
-## 4. Verificação desta parte
-
-| Verificação | Resultado |
-| --- | --- |
-| `testDebugUnitTest` | **15 testes**, 0 falhas (2 novos de anexo) |
+| build limpo + lint | sucesso, **0 errors** |
+| testes | **17/17**, 0 falhas |
+| regressão 0–2 antes da fase | 13/13, fluxo completo no emulador |
 | upload de imagem | POST 201 → PUT 200 → mensagem 201 |
-| render da imagem | Coil exibiu a imagem no balão |
-| documento | balão `Contrato.pdf · 242,2 KB` |
-| WorkManager online | `OutboxWorker` SUCCESS |
-| WorkManager offline | envio com avião, app em background e `am kill`; ao voltar a rede, mensagem chegou `seq=9 SENT` |
-| sem duplicata | uma única mensagem “WM offline 2” na UI |
-| CI no GitHub | run #9 verde (build + 15 testes) |
-
-![WorkManager implícito no fluxo](assets/fase3/01-midia.png)
+| documento | `Contrato.pdf · 242,2 KB` |
+| visualizador | abre e fecha pelo botão voltar |
+| grupo | mock com `kind=group`; header “grupo” |
+| enquete | criação 201; voto 200; 1 voto na opção |
+| WorkManager offline | app em background + `am kill`; ao voltar a rede, mensagem `SENT` sem duplicar |
+| CI no GitHub | run #9 verde (fase 3A); 3B validada no CI |
 
 ---
 
-## 5. Bugs encontrados e corrigidos
+## 6. Bugs encontrados e corrigidos
 
-1. **Crash de inicialização do WorkManager** — o Hilt criava o `WorkManager` durante a injeção do
-   `Application`, antes do `onCreate`. Agora é `Provider<WorkManager>` e a inicialização explícita
-   acontece no `onCreate`.
-2. **GET da imagem retornava 401** — o mock aplicava Bearer em `/mock-upload/`; URLs pré-assinadas
-   passaram a ser públicas.
-3. **Smart cast do anexo** entre módulos; resolvido com val local.
-4. **Moldura verde grande** na imagem; padding do balão caiu para 4 dp em mídia.
-5. **Worker sem token após morte do processo**; o repositório recarrega o token antes de processar.
-
----
-
-## 6. Limitações desta parte
-
-1. Upload do mock é **em memória**: reiniciar o servidor perde as imagens já enviadas.
-2. Sem progresso, retomada, compressão ou thumbnail; os bytes vão inteiros para a memória.
-3. Sem visualizador em tela cheia/galeria.
-4. **Criação de grupos e enquete ainda não existem**; conversas de grupo já abrem e enviam.
-5. WorkManager tenta até 5 vezes dentro do repositório; depois disso a mensagem fica `FAILED` e
-   depende do retry manual.
-6. Histórico continua limitado às últimas 50 mensagens.
+1. **WorkManager antes do `onCreate`** — crash na inicialização; agora `Provider<WorkManager>` +
+   `WorkManager.initialize`.
+2. **GET da imagem 401** — o mock exigia Bearer em `/mock-upload/`; URL pré-assinada virou pública.
+3. **Grupo criado como `direct`** — `kind` default era omitido na serialização; campo obrigatório.
+4. **Enquete 422** — o mock só aceitava `body` ou `attachment`; passou a aceitar `poll`.
+5. **Worker sem token após morte do processo** — recarrega o token antes de processar.
+6. **Teste de sessão instável no CI** — `runTest` avançava o tempo virtual; trocado por tempo real.
 
 ---
 
-## 7. Próxima parte (3B)
+## 7. Limitações conhecidas
 
-1. Criar grupo: escolher contatos, nome e participantes.
-2. Enquete: criação, opções, voto e resultado.
-3. Upload com progresso e retomada; thumbnail e visualizador.
-4. Marcar presença/typing na UI.
+1. Upload do mock é em memória; reiniciar o servidor perde as imagens.
+2. Sem retomada de upload, compressão, áudio ou thumbnail persistente.
+3. Grupo não tem edição de participantes, saída ou admin; criação já funciona.
+4. Enquete é de escolha única, sem encerrar/editar; votos são do mock em memória.
+5. Histórico limitado às últimas 50 mensagens.
+6. WorkManager tenta até 5 vezes; depois a mensagem fica `FAILED` e depende do retry manual.
+
+---
+
+## 8. Próxima fase
+
+Fase 4 do [plano](02-plano.md): notificações e ajustes finais.
+
+1. FCM (token, tópicos e deep link para a conversa).
+2. Notificações locais/agrupadas e preferências.
+3. Áudio, localização e contatos do sistema.
+4. Acessibilidade, i18n e revisão de performance.

@@ -6,6 +6,8 @@ import com.kasiel.messenger.core.data.auth.SessionState
 import com.kasiel.messenger.core.data.auth.TokenStore
 import com.kasiel.messenger.core.data.conversations.ConversationsRepository
 import com.kasiel.messenger.core.data.mapping.decodeAttachment
+import com.kasiel.messenger.core.data.mapping.decodePoll
+import com.kasiel.messenger.core.data.mapping.encodePoll
 import com.kasiel.messenger.core.data.mapping.encodeAttachment
 import com.kasiel.messenger.core.data.mapping.toDomain
 import com.kasiel.messenger.core.data.mapping.toEntity
@@ -23,6 +25,9 @@ import com.kasiel.messenger.core.network.RealtimeEvent
 import com.kasiel.messenger.core.network.RealtimeSource
 import com.kasiel.messenger.core.network.dto.AttachmentDto
 import com.kasiel.messenger.core.network.dto.MessageDto
+import com.kasiel.messenger.core.network.dto.PollDto
+import com.kasiel.messenger.core.network.dto.PollOptionDto
+import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.ReadRequest
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import androidx.work.BackoffPolicy
@@ -85,10 +90,11 @@ class MessageRepository @Inject constructor(
         text: String,
         type: String = "text",
         attachment: Attachment? = null,
+        poll: PollDto? = null,
     ): Result<Unit> {
         val current = currentUser() ?: return Result.failure(ValidationException("Sessão expirada."))
         val body = text.trim()
-        if (body.isEmpty() && attachment == null) {
+        if (body.isEmpty() && attachment == null && poll == null) {
             return Result.failure(ValidationException("Mensagem vazia."))
         }
 
@@ -103,6 +109,7 @@ class MessageRepository @Inject constructor(
             )
         }
         val attachmentJson = encodeAttachment(attachmentDto)
+        val pollJson = encodePoll(poll)
 
         val clientId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
@@ -116,6 +123,7 @@ class MessageRepository @Inject constructor(
                 body = body,
                 type = type,
                 attachmentJson = attachmentJson,
+                pollJson = pollJson,
                 seq = 0,
                 status = MessageStatus.SENDING.name,
                 createdAt = now,
@@ -128,12 +136,46 @@ class MessageRepository @Inject constructor(
                 body = body,
                 type = type,
                 attachmentJson = attachmentJson,
+                pollJson = pollJson,
                 createdAt = now,
             ),
         )
         scheduleOutbox()
         scope.launch { processOutbox() }
         return Result.success(Unit)
+    }
+
+    suspend fun sendPoll(
+        conversationId: String,
+        question: String,
+        options: List<String>,
+    ): Result<Unit> {
+        val cleanQuestion = question.trim()
+        val cleanOptions = options.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleanQuestion.isEmpty() || cleanOptions.size < 2) {
+            return Result.failure(ValidationException("Enquete precisa de pergunta e 2 opções."))
+        }
+        val poll = PollDto(
+            question = cleanQuestion,
+            options = cleanOptions.mapIndexed { index, text ->
+                PollOptionDto(id = "opt_${index + 1}", text = text)
+            },
+        )
+        return send(conversationId, "", type = "poll", poll = poll)
+    }
+
+    suspend fun votePoll(
+        conversationId: String,
+        messageId: String,
+        optionId: String,
+    ): Result<Unit> = try {
+        val updated = api.votePoll(conversationId, messageId, VoteRequest(optionId))
+        messageDao.upsert(updated.toEntity())
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e.toFriendlyError())
     }
 
     suspend fun retry(clientMessageId: String) {
@@ -162,6 +204,7 @@ class MessageRepository @Inject constructor(
                     }
 
                     is RealtimeEvent.MessageNew -> onIncoming(event.message)
+                    is RealtimeEvent.MessageUpdated -> onUpdated(event.message)
                     is RealtimeEvent.Disconnected -> Unit
                 }
             }
@@ -171,6 +214,10 @@ class MessageRepository @Inject constructor(
     fun stopRealtime() {
         realtimeJob?.cancel()
         realtimeJob = null
+    }
+
+    private suspend fun onUpdated(message: MessageDto) {
+        messageDao.upsert(message.toEntity())
     }
 
     private suspend fun onIncoming(message: MessageDto) {
@@ -231,6 +278,7 @@ class MessageRepository @Inject constructor(
                     type = item.type,
                     body = item.body,
                     attachment = decodeAttachment(item.attachmentJson),
+                    poll = decodePoll(item.pollJson),
                 ),
             )
             messageDao.deleteByClientId(item.clientMessageId)

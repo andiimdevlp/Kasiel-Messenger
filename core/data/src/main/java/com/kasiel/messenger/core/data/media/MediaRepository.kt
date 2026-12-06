@@ -10,10 +10,13 @@ import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,7 +27,11 @@ class MediaRepository @Inject constructor(
     private val client: OkHttpClient,
 ) {
 
-    suspend fun upload(uri: Uri, kind: String): Result<Attachment> = withContext(Dispatchers.IO) {
+    suspend fun upload(
+        uri: Uri,
+        kind: String,
+        onProgress: (Int) -> Unit = {},
+    ): Result<Attachment> = withContext(Dispatchers.IO) {
         runCatching {
             val resolver = context.contentResolver
             val mime = resolver.getType(uri)
@@ -46,7 +53,7 @@ class MediaRepository @Inject constructor(
 
             val request = Request.Builder()
                 .url(created.uploadUrl)
-                .put(bytes.toRequestBody(mime.toMediaTypeOrNull()))
+                .put(ProgressRequestBody(bytes, mime.toMediaTypeOrNull(), onProgress))
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -63,6 +70,26 @@ class MediaRepository @Inject constructor(
                 size = bytes.size.toLong(),
                 url = created.downloadUrl ?: created.url,
             )
+        }
+    }
+
+    private class ProgressRequestBody(
+        private val bytes: ByteArray,
+        private val mediaType: MediaType?,
+        private val onProgress: (Int) -> Unit,
+    ) : RequestBody() {
+        override fun contentType(): MediaType? = mediaType
+        override fun contentLength(): Long = bytes.size.toLong()
+
+        override fun writeTo(sink: BufferedSink) {
+            val chunkSize = 64 * 1024
+            var written = 0
+            while (written < bytes.size) {
+                val count = minOf(chunkSize, bytes.size - written)
+                sink.write(bytes, written, count)
+                written += count
+                onProgress((written * 100) / bytes.size)
+            }
         }
     }
 

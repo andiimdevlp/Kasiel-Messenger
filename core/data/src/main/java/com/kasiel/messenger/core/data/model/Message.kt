@@ -19,4 +19,5 @@ data class Message(
     val isMine: Boolean,
     val type: String = "text",
     val attachment: Attachment? = null,
+    val poll: Poll? = null,
 )

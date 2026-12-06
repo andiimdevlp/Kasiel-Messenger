@@ -25,6 +25,7 @@ data class ChatUiState(
     val messages: List<Message> = emptyList(),
     val loading: Boolean = true,
     val uploading: Boolean = false,
+    val uploadProgress: Int = 0,
     val error: String? = null,
 )
 
@@ -41,6 +42,7 @@ class ChatViewModel @Inject constructor(
     private data class LocalState(
         val loading: Boolean = true,
         val uploading: Boolean = false,
+        val uploadProgress: Int = 0,
         val error: String? = null,
     )
 
@@ -58,6 +60,7 @@ class ChatViewModel @Inject constructor(
             messages = messages,
             loading = state.loading,
             uploading = state.uploading,
+            uploadProgress = state.uploadProgress,
             error = state.error,
         )
     }.stateIn(
@@ -92,14 +95,35 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    fun sendPoll(question: String, options: List<String>) {
+        local.update { it.copy(error = null) }
+        viewModelScope.launch {
+            val result = messageRepository.sendPoll(conversationId, question, options)
+            result.exceptionOrNull()?.let { error ->
+                local.update { it.copy(error = error.message) }
+            }
+        }
+    }
+
+    fun vote(messageId: String, optionId: String) {
+        viewModelScope.launch {
+            val result = messageRepository.votePoll(conversationId, messageId, optionId)
+            result.exceptionOrNull()?.let { error ->
+                local.update { it.copy(error = error.message) }
+            }
+        }
+    }
+
     fun sendImage(uri: Uri) = sendMedia(uri, kind = "image")
 
     fun sendFile(uri: Uri) = sendMedia(uri, kind = "file")
 
     private fun sendMedia(uri: Uri, kind: String) {
-        local.update { it.copy(uploading = true, error = null) }
+        local.update { it.copy(uploading = true, uploadProgress = 0, error = null) }
         viewModelScope.launch {
-            mediaRepository.upload(uri, kind)
+            mediaRepository.upload(uri, kind) { progress ->
+                local.update { it.copy(uploadProgress = progress) }
+            }
                 .onSuccess { attachment ->
                     val result = messageRepository.send(
                         conversationId = conversationId,
@@ -108,12 +132,12 @@ class ChatViewModel @Inject constructor(
                         attachment = attachment,
                     )
                     local.update {
-                        it.copy(uploading = false, error = result.exceptionOrNull()?.message)
+                        it.copy(uploading = false, uploadProgress = 0, error = result.exceptionOrNull()?.message)
                     }
                 }
                 .onFailure { error ->
                     local.update {
-                        it.copy(uploading = false, error = error.message ?: "Falha no upload.")
+                        it.copy(uploading = false, uploadProgress = 0, error = error.message ?: "Falha no upload.")
                     }
                 }
         }

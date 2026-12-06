@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 sealed interface RealtimeEvent {
     data object Connected : RealtimeEvent
     data class MessageNew(val message: MessageDto) : RealtimeEvent
+    data class MessageUpdated(val message: MessageDto) : RealtimeEvent
     data class Disconnected(val reason: String?) : RealtimeEvent
 }
 

@@ -28,13 +28,20 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN pollJson TEXT")
+        db.execSQL("ALTER TABLE outbox ADD COLUMN pollJson TEXT")
+    }
+}
+
 @Database(
     entities = [
         ConversationEntity::class,
         MessageEntity::class,
         OutboxEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class KasielDatabase : RoomDatabase() {
@@ -54,7 +61,7 @@ object DatabaseModule {
             context,
             KasielDatabase::class.java,
             "kasiel.db",
-        ).addMigrations(MIGRATION_1_2).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
     @Provides
     fun provideConversationDao(database: KasielDatabase): ConversationDao =

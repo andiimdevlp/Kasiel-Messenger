@@ -6,7 +6,12 @@ import com.kasiel.messenger.core.network.dto.AuthResponseDto
 import com.kasiel.messenger.core.network.dto.AttachmentUploadDto
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
 import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
+import com.kasiel.messenger.core.network.dto.ConversationDto
 import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
+import com.kasiel.messenger.core.network.dto.CreateConversationRequest
+import com.kasiel.messenger.core.network.dto.PollDto
+import com.kasiel.messenger.core.network.dto.PollOptionDto
+import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.MessageDto
 import com.kasiel.messenger.core.network.dto.MessagesResponseDto
 import com.kasiel.messenger.core.network.dto.ReadRequest
@@ -157,6 +162,29 @@ class AuthRepositoryTest {
             )
 
         override suspend fun conversations(): ConversationsResponseDto = ConversationsResponseDto()
+
+        override suspend fun createConversation(body: CreateConversationRequest): ConversationDto =
+            ConversationDto(
+                id = "c_novo",
+                kind = body.kind,
+                title = body.title,
+                participants = listOf(UserDto(id = "u_lucas", name = "Lucas Silva", phone = "+55 11 98765-4321")),
+            )
+
+        override suspend fun votePoll(
+            conversationId: String,
+            messageId: String,
+            body: VoteRequest,
+        ): MessageDto = MessageDto(
+            id = messageId,
+            conversationId = conversationId,
+            senderId = "u_lucas",
+            type = "poll",
+            poll = PollDto(
+                question = "Qual?",
+                options = listOf(PollOptionDto(id = body.optionId, text = "A", votes = 2)),
+            ),
+        )
 
         override suspend fun messages(
             conversationId: String,

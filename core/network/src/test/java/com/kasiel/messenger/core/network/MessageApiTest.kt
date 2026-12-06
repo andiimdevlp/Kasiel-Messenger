@@ -2,6 +2,10 @@ package com.kasiel.messenger.core.network
 
 import com.kasiel.messenger.core.network.dto.AttachmentDto
 import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
+import com.kasiel.messenger.core.network.dto.CreateConversationRequest
+import com.kasiel.messenger.core.network.dto.PollDto
+import com.kasiel.messenger.core.network.dto.PollOptionDto
+import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -202,6 +206,66 @@ class MessageApiTest {
         assertEquals("image", message.type)
         assertEquals("uploads/a.png", message.attachment?.key)
         assertTrue(server.takeRequest().body.readUtf8().contains("uploads/a.png"))
+    }
+
+
+    @Test
+    fun `createConversation envia kind group`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(201)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """{"id":"c_novo","kind":"group","title":"Amigos","participants":[],"lastSeq":0}""",
+                ),
+        )
+
+        val conversation = api.createConversation(
+            CreateConversationRequest(
+                kind = "group",
+                title = "Amigos",
+                participantIds = listOf("u_ana", "u_pedro"),
+            ),
+        )
+
+        assertEquals("group", conversation.kind)
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body.contains("\"kind\":\"group\""))
+        assertTrue(body.contains("u_ana"))
+    }
+
+    @Test
+    fun `votePoll envia optionId e devolve enquete atualizada`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    {
+                      "id": "m1",
+                      "conversationId": "c_ana",
+                      "senderId": "u_lucas",
+                      "type": "poll",
+                      "seq": 11,
+                      "poll": {
+                        "question": "Qual?",
+                        "options": [
+                          {"id": "opt_1", "text": "A", "votes": 2},
+                          {"id": "opt_2", "text": "B", "votes": 1}
+                        ]
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+        )
+
+        val message = api.votePoll("c_ana", "m1", VoteRequest("opt_1"))
+
+        assertEquals(2, message.poll?.options?.first()?.votes)
+        val request = server.takeRequest()
+        assertEquals("/v1/conversations/c_ana/messages/m1/vote", request.path)
+        assertTrue(request.body.readUtf8().contains("opt_1"))
     }
 
 }

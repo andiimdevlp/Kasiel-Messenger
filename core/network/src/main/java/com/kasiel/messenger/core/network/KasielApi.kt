@@ -3,7 +3,9 @@ package com.kasiel.messenger.core.network
 import com.kasiel.messenger.core.network.dto.AttachmentUploadDto
 import com.kasiel.messenger.core.network.dto.AuthResponseDto
 import com.kasiel.messenger.core.network.dto.CreateAttachmentRequest
+import com.kasiel.messenger.core.network.dto.CreateConversationRequest
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
+import com.kasiel.messenger.core.network.dto.ConversationDto
 import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
 import com.kasiel.messenger.core.network.dto.MessageDto
 import com.kasiel.messenger.core.network.dto.MessagesResponseDto
@@ -13,6 +15,7 @@ import com.kasiel.messenger.core.network.dto.ReadRequest
 import com.kasiel.messenger.core.network.dto.ReadResponse
 import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import com.kasiel.messenger.core.network.dto.UpdateProfileRequest
+import com.kasiel.messenger.core.network.dto.VoteRequest
 import com.kasiel.messenger.core.network.dto.UserDto
 import com.kasiel.messenger.core.network.dto.VerifyRequest
 import retrofit2.http.Body
@@ -45,6 +48,9 @@ interface KasielApi {
     @GET("v1/conversations")
     suspend fun conversations(): ConversationsResponseDto
 
+    @POST("v1/conversations")
+    suspend fun createConversation(@Body body: CreateConversationRequest): ConversationDto
+
     @GET("v1/conversations/{id}/messages")
     suspend fun messages(
         @Path("id") conversationId: String,
@@ -56,6 +62,13 @@ interface KasielApi {
     suspend fun sendMessage(
         @Path("id") conversationId: String,
         @Body body: SendMessageRequest,
+    ): MessageDto
+
+    @POST("v1/conversations/{id}/messages/{messageId}/vote")
+    suspend fun votePoll(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String,
+        @Body body: VoteRequest,
     ): MessageDto
 
     @POST("v1/conversations/{id}/read")

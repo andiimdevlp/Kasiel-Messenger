@@ -40,6 +40,7 @@ import com.kasiel.messenger.core.designsystem.theme.ThemeMode
 import com.kasiel.messenger.feature.auth.AuthRoute
 import com.kasiel.messenger.feature.contacts.ContactsRoute
 import com.kasiel.messenger.feature.conversations.ConversationsRoute
+import com.kasiel.messenger.feature.conversations.NewGroupRoute
 import com.kasiel.messenger.feature.settings.ProfileRoute
 import com.kasiel.messenger.feature.settings.SettingsRoute
 
@@ -49,6 +50,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val PROFILE = "profile"
     const val CHAT = "chat/{conversationId}"
+    const val NEW_GROUP = "new-group"
 
     fun chat(id: String): String = "chat/$id"
 }
@@ -134,6 +136,7 @@ private fun MainScaffold(
             composable(Routes.CONVERSATIONS) {
                 ConversationsRoute(
                     onOpenChat = { id -> navController.navigate(Routes.chat(id)) },
+                onNewGroup = { navController.navigate(Routes.NEW_GROUP) },
                 )
             }
             composable(Routes.CONTACTS) {
@@ -154,6 +157,17 @@ private fun MainScaffold(
             composable(Routes.PROFILE) {
                 ProfileRoute(onBack = { navController.popBackStack() })
             }
+            composable(Routes.NEW_GROUP) {
+                NewGroupRoute(
+                    onBack = { navController.popBackStack() },
+                    onCreated = { id ->
+                        navController.navigate(Routes.chat(id)) {
+                            popUpTo(Routes.NEW_GROUP) { inclusive = true }
+                        }
+                    },
+                )
+            }
+
             composable(
                 route = Routes.CHAT,
                 arguments = listOf(
