@@ -38,6 +38,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDebug :app:assembleRelease testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Testes do backend
+        run: ./gradlew -p backend test --no-daemon --stacktrace
+
       - name: Guardar APK de debug
         uses: actions/upload-artifact@v4
         with:

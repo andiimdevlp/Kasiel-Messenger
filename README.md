@@ -5,11 +5,10 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0–3 concluídas; Fase 4 partes 1–4 concluídas (notificações, deep links, FCM,
-> áudio, preferências, contatos e silenciar conversa). Fase 5 em execução: build de release
-> assinado com R8, AAB e política de privacidade. O app autentica por OTP, conversa em tempo real,
-> envia texto/foto/documento/áudio, cria grupos e enquetes, mantém fila offline durável e notifica
-> em segundo plano.
+> **Status:** Fases 0–3 concluídas; Fase 4 partes 1–4 concluídas; Fase 5 em execução com build
+> de release assinado (R8/AAB), política de privacidade e **backend Ktor MVP**. O app autentica por
+> OTP, conversa em tempo real, envia texto/foto/documento/áudio, cria grupos e enquetes, mantém
+> fila offline durável e notifica em segundo plano.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
@@ -36,6 +35,7 @@ offline-first e notificações em tempo real.
 | [`docs/01-avaliacao-layout.md`](docs/01-avaliacao-layout.md) | diagnóstico do layout v3 |
 | [`docs/04-design-v31.md`](docs/04-design-v31.md) | tokens, componentes e telas do v3.1 |
 | [`docs/05-design-v32.md`](docs/05-design-v32.md) | mídia, seleção, conta e tablet |
+| [`docs/15-backend.md`](docs/15-backend.md) | backend Ktor MVP: rotas, testes e execução |
 | [`docs/14-fase-5.md`](docs/14-fase-5.md) | publicação, privacidade, backend e checklist da Play |
 | [`PRIVACY.md`](PRIVACY.md) | rascunho da política de privacidade |
 
@@ -48,11 +48,14 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Requer JDK 17+ e Android SDK com platform 37.1 e build-tools 37.0.0.
 
-### Mock API
+### Backend / mock
 
 ```bash
+# backend Ktor MVP (recomendado)
+./gradlew -p backend run
+
+# ou o mock Node
 docker compose -f docker/compose.yaml up -d api
-# ou, sem Docker:
 node docker/api/server.mjs
 ```
 
@@ -83,6 +86,7 @@ Kasiel-Messenger/
 │   ├── contacts/               # contatos da API
 │   └── settings/               # ajustes, perfil, seletor de tema
 ├── design/                     # v3.1, v3.2 e renders
+├── backend/                    # Ktor MVP (REST + WebSocket + anexos)
 ├── docker/                     # mock API + builder Android (API 37.1)
 ├── docs/
 └── gradle/                     # wrapper 9.4.1
