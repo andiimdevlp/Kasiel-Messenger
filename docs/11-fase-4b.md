@@ -57,7 +57,7 @@ Kasiel Messenger
 | resumo agrupado | 2 conversas e 2 linhas |
 | notificação individual | abriu a conversa |
 | deep link | abriu o grupo |
-| CI no GitHub | run #? verde |
+| CI no GitHub | run #15 verde (build + 18 testes) |
 
 ## 4. Limitações
 
