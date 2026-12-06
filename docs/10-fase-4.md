@@ -53,7 +53,7 @@ Esta parte entrega **notificações de mensagem**, **links diretos para a conver
 | toque na notificação | abriu a conversa da Ana |
 | deep link `kasiel://chat/c_familia` | abriu “Grupo Família” |
 | FCM | compila e registra token quando configurado; sem credenciais não há push real |
-| CI no GitHub | run #? verde |
+| CI no GitHub | run #13 verde (build + 18 testes) |
 
 ## 5. Limitações
 
