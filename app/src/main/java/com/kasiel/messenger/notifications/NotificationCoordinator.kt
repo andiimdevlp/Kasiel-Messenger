@@ -5,6 +5,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.kasiel.messenger.core.data.auth.AuthRepository
 import com.kasiel.messenger.core.data.auth.SessionState
 import com.kasiel.messenger.core.data.conversations.ConversationsRepository
+import com.kasiel.messenger.core.data.settings.NotificationPreferences
 import com.kasiel.messenger.core.network.RealtimeEvent
 import com.kasiel.messenger.core.network.RealtimeSource
 import com.kasiel.messenger.core.network.dto.MessageDto
@@ -23,6 +24,7 @@ class NotificationCoordinator @Inject constructor(
     private val conversationsRepository: ConversationsRepository,
     private val authRepository: AuthRepository,
     private val helper: NotificationHelper,
+    private val preferences: NotificationPreferences,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -40,6 +42,7 @@ class NotificationCoordinator @Inject constructor(
     }
 
     private suspend fun handle(message: MessageDto) {
+        if (!preferences.enabled.first()) return
         val me = (authRepository.session.value as? SessionState.SignedIn)?.user?.id
         if (message.senderId == me) return
         if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {

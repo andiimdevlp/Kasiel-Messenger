@@ -30,10 +30,10 @@ class NotificationHelper @Inject constructor(
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Mensagens",
+            context.getString(R.string.notification_channel_messages),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Novas mensagens do Kasiel Messenger"
+            description = context.getString(R.string.notification_channel_description)
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)

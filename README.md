@@ -5,10 +5,10 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0–3 concluídas; Fase 4 partes 1 e 2 concluídas (notificações, deep links,
-> FCM e áudio). O app autentica por OTP, conversa em tempo real, envia texto/foto/documento/áudio,
-> cria grupos e enquetes, mantém fila offline durável, notifica em segundo plano e abre a conversa
-> por link direto.
+> **Status:** Fases 0–3 concluídas; Fase 4 partes 1–3 concluídas (notificações, deep links, FCM,
+> áudio, preferências e contatos do sistema). O app autentica por OTP, conversa em tempo real,
+> envia texto/foto/documento/áudio, cria grupos e enquetes, mantém fila offline durável, notifica
+> em segundo plano e abre a conversa por link direto.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
@@ -22,6 +22,7 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
+| [`docs/12-fase-4c.md`](docs/12-fase-4c.md) | preferência de notificações, contatos e acessibilidade |
 | [`docs/11-fase-4b.md`](docs/11-fase-4b.md) | áudio e resumo agrupado de notificações |
 | [`docs/10-fase-4.md`](docs/10-fase-4.md) | notificações, deep links e base do FCM |
 | [`docs/09-fase-3.md`](docs/09-fase-3.md) | mídia, grupos, enquete, migrações v2/v3 e WorkManager |

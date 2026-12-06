@@ -1,5 +1,9 @@
 package com.kasiel.messenger.feature.contacts
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -27,17 +32,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kasiel.messenger.core.data.contacts.DeviceContact
 import com.kasiel.messenger.core.data.model.User
 import com.kasiel.messenger.core.designsystem.component.KasielAvatar
 import com.kasiel.messenger.core.designsystem.component.StatusBarIcons
@@ -51,11 +66,46 @@ fun ContactsRoute(
     viewModel: ContactsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var showDeviceContacts by remember { mutableStateOf(false) }
+
+    val contactsPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.loadDeviceContacts()
+            showDeviceContacts = true
+        }
+    }
+
     ContactsScreen(
         state = state,
         onRetry = viewModel::load,
         onOpenChat = onOpenChat,
+        onInviteContacts = {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_CONTACTS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                viewModel.loadDeviceContacts()
+                showDeviceContacts = true
+            } else {
+                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+            }
+        },
     )
+
+    if (showDeviceContacts) {
+        DeviceContactsDialog(
+            state = state,
+            onDismiss = {
+                showDeviceContacts = false
+                viewModel.clearDeviceContacts()
+            },
+            onInvite = { contact -> shareInvite(context, contact) },
+        )
+    }
 }
 
 @Composable
@@ -63,6 +113,7 @@ private fun ContactsScreen(
     state: ContactsUiState,
     onRetry: () -> Unit,
     onOpenChat: (String) -> Unit,
+    onInviteContacts: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val extras = KasielTheme.extra
@@ -106,6 +157,47 @@ private fun ContactsScreen(
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White.copy(alpha = 0.92f),
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 4.dp),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+            shadowElevation = kasielElevation(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onInviteContacts)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = null,
+                    tint = colors.primary,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Convidar para o Kasiel",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                    )
+                    Text(
+                        text = "Use os contatos do celular",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = "Convidar",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary,
                 )
             }
         }
@@ -241,4 +333,113 @@ private fun colorFor(user: User): Color {
     val fallback = fallbackColors[abs(user.id.hashCode()) % fallbackColors.size]
     val hex = user.colorHex ?: return fallback
     return runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
+}
+
+@Composable
+private fun DeviceContactsDialog(
+    state: ContactsUiState,
+    onDismiss: () -> Unit,
+    onInvite: (DeviceContact) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Contatos do celular",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "${state.deviceContacts.size} contato(s)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+
+                when {
+                    state.deviceLoading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(color = colors.primary)
+                        }
+                    }
+
+                    state.deviceError != null -> {
+                        Text(
+                            text = state.deviceError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 16.dp),
+                        )
+                    }
+
+                    state.deviceContacts.isEmpty() -> {
+                        Text(
+                            text = "Nenhum contato encontrado no celular.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 16.dp),
+                        )
+                    }
+
+                    else -> {
+                        LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                            items(state.deviceContacts, key = { it.id }) { contact ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = contact.name,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.onSurface,
+                                        )
+                                        Text(
+                                            text = contact.phone,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                    TextButton(onClick = { onInvite(contact) }) {
+                                        Text("Convidar")
+                                    }
+                                }
+                                HorizontalDivider(color = colors.outlineVariant)
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Fechar")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun shareInvite(context: Context, contact: DeviceContact) {
+    val text = "Estou no Kasiel Messenger! Baixe em https://kasiel.app e me chame: ${contact.phone}"
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "Convidar ${contact.name}"))
 }

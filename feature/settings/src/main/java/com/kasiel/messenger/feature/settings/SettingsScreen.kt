@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,6 +50,8 @@ fun SettingsRoute(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    notificationsEnabled: Boolean,
+    onNotificationsChange: (Boolean) -> Unit,
     onOpenProfile: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -57,6 +60,8 @@ fun SettingsRoute(
         themeMode = themeMode,
         onThemeModeChange = onThemeModeChange,
         versionName = versionName,
+        notificationsEnabled = notificationsEnabled,
+        onNotificationsChange = onNotificationsChange,
         onOpenProfile = onOpenProfile,
         onSignOut = onSignOut,
     )
@@ -68,6 +73,8 @@ private fun SettingsScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    notificationsEnabled: Boolean,
+    onNotificationsChange: (Boolean) -> Unit,
     onOpenProfile: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -142,11 +149,45 @@ private fun SettingsScreen(
             shadowElevation = kasielElevation(),
         ) {
             Column {
-                SettingsRow(
-                    icon = Icons.Filled.Notifications,
-                    label = "Notificações",
-                    value = "Ativadas",
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNotificationsChange(!notificationsEnabled) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Notifications,
+                            contentDescription = null,
+                            tint = colors.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Notificações",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            text = if (notificationsEnabled) "Ativadas" else "Desativadas",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = notificationsEnabled,
+                        onCheckedChange = onNotificationsChange,
+                    )
+                }
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp),
                     color = colors.outlineVariant,

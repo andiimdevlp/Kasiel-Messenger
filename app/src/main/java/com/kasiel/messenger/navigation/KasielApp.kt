@@ -74,6 +74,8 @@ fun KasielRoot(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    notificationsEnabled: Boolean,
+    onNotificationsChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
 ) {
     when (session) {
@@ -84,6 +86,8 @@ fun KasielRoot(
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
             versionName = versionName,
+            notificationsEnabled = notificationsEnabled,
+            onNotificationsChange = onNotificationsChange,
             onSignOut = onSignOut,
         )
     }
@@ -109,6 +113,8 @@ private fun MainScaffold(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     versionName: String,
+    notificationsEnabled: Boolean,
+    onNotificationsChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -160,6 +166,8 @@ private fun MainScaffold(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     versionName = versionName,
+                    notificationsEnabled = notificationsEnabled,
+                    onNotificationsChange = onNotificationsChange,
                     onOpenProfile = { navController.navigate(Routes.PROFILE) },
                     onSignOut = onSignOut,
                 )

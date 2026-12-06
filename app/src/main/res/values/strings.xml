@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kasiel Messenger</string>
+    <string name="notification_channel_messages">Mensagens</string>
+    <string name="notification_channel_description">Novas mensagens do Kasiel Messenger</string>
 </resources>

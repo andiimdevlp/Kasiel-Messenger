@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mode by viewModel.themeMode.collectAsStateWithLifecycle()
             val session by viewModel.session.collectAsStateWithLifecycle()
+            val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
             val darkTheme = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -64,6 +65,8 @@ class MainActivity : ComponentActivity() {
                     themeMode = mode,
                     onThemeModeChange = viewModel::setThemeMode,
                     versionName = viewModel.appInfo.versionName,
+                    notificationsEnabled = notificationsEnabled,
+                    onNotificationsChange = viewModel::setNotificationsEnabled,
                     onSignOut = viewModel::signOut,
                 )
             }
