@@ -2,8 +2,14 @@ package com.kasiel.messenger.core.network
 
 import com.kasiel.messenger.core.network.dto.AuthResponseDto
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
+import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
+import com.kasiel.messenger.core.network.dto.MessageDto
+import com.kasiel.messenger.core.network.dto.MessagesResponseDto
 import com.kasiel.messenger.core.network.dto.OtpChallengeDto
 import com.kasiel.messenger.core.network.dto.OtpRequest
+import com.kasiel.messenger.core.network.dto.ReadRequest
+import com.kasiel.messenger.core.network.dto.ReadResponse
+import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import com.kasiel.messenger.core.network.dto.UpdateProfileRequest
 import com.kasiel.messenger.core.network.dto.UserDto
 import com.kasiel.messenger.core.network.dto.VerifyRequest
@@ -11,6 +17,8 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface KasielApi {
 
@@ -28,4 +36,26 @@ interface KasielApi {
 
     @GET("v1/contacts")
     suspend fun contacts(): ContactsResponseDto
+
+    @GET("v1/conversations")
+    suspend fun conversations(): ConversationsResponseDto
+
+    @GET("v1/conversations/{id}/messages")
+    suspend fun messages(
+        @Path("id") conversationId: String,
+        @Query("after") after: Long = 0,
+        @Query("limit") limit: Int = 50,
+    ): MessagesResponseDto
+
+    @POST("v1/conversations/{id}/messages")
+    suspend fun sendMessage(
+        @Path("id") conversationId: String,
+        @Body body: SendMessageRequest,
+    ): MessageDto
+
+    @POST("v1/conversations/{id}/read")
+    suspend fun markRead(
+        @Path("id") conversationId: String,
+        @Body body: ReadRequest,
+    ): ReadResponse
 }

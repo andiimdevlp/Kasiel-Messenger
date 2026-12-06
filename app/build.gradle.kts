@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:data"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:chat"))
     implementation(project(":feature:conversations"))
     implementation(project(":feature:contacts"))
     implementation(project(":feature:settings"))

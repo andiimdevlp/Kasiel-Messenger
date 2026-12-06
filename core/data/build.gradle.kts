@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     id("com.android.library")
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
@@ -25,6 +25,7 @@ android {
 
 dependencies {
     implementation(project(":core:network"))
+    implementation(project(":core:database"))
 
     implementation("com.google.dagger:hilt-android:2.61")
     ksp("com.google.dagger:hilt-compiler:2.61")

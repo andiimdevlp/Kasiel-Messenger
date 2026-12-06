@@ -1,6 +1,5 @@
 package com.kasiel.messenger.navigation
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,7 +32,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.kasiel.messenger.chat.ChatScreen
+import com.kasiel.messenger.feature.chat.ChatRoute
 import com.kasiel.messenger.core.data.auth.SessionState
 import com.kasiel.messenger.core.data.model.User
 import com.kasiel.messenger.core.designsystem.component.StatusBarIcons
@@ -49,9 +48,9 @@ object Routes {
     const val CONTACTS = "contacts"
     const val SETTINGS = "settings"
     const val PROFILE = "profile"
-    const val CHAT = "chat/{id}/{name}"
+    const val CHAT = "chat/{conversationId}"
 
-    fun chat(id: String, name: String): String = "chat/$id/${Uri.encode(name)}"
+    fun chat(id: String): String = "chat/$id"
 }
 
 private enum class Tab(
@@ -134,12 +133,12 @@ private fun MainScaffold(
         ) {
             composable(Routes.CONVERSATIONS) {
                 ConversationsRoute(
-                    onOpenChat = { id, name -> navController.navigate(Routes.chat(id, name)) },
+                    onOpenChat = { id -> navController.navigate(Routes.chat(id)) },
                 )
             }
             composable(Routes.CONTACTS) {
                 ContactsRoute(
-                    onOpenChat = { id, name -> navController.navigate(Routes.chat(id, name)) },
+                    onOpenChat = { id -> navController.navigate(Routes.chat(id)) },
                 )
             }
             composable(Routes.SETTINGS) {
@@ -158,14 +157,10 @@ private fun MainScaffold(
             composable(
                 route = Routes.CHAT,
                 arguments = listOf(
-                    navArgument("id") { type = NavType.StringType },
-                    navArgument("name") { type = NavType.StringType },
+                    navArgument("conversationId") { type = NavType.StringType },
                 ),
-            ) { entry ->
-                ChatScreen(
-                    name = entry.arguments?.getString("name").orEmpty(),
-                    onBack = { navController.popBackStack() },
-                )
+            ) {
+                ChatRoute(onBack = { navController.popBackStack() })
             }
         }
     }

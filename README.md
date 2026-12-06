@@ -5,14 +5,15 @@ offline-first e notificações em tempo real.
 
 [![CI](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml/badge.svg)](https://github.com/andiimdevlp/Kasiel-Messenger/actions/workflows/ci.yml)
 
-> **Status:** Fases 0 e 1 concluídas. O app autentica por OTP contra o mock, restaura a sessão
-> cifrada ao abrir, busca contatos na API, edita o perfil e sai da conta. O design v3.2 está fechado.
+> **Status:** Fases 0, 1 e 2 concluídas. O app autentica por OTP, restaura a sessão cifrada,
+> carrega conversas e histórico do backend, envia de forma otimista, recebe por WebSocket e mantém
+> uma fila offline com retry. O design v3.2 está fechado.
 
 - Repositório: <https://github.com/andiimdevlp/Kasiel-Messenger>
 - Design: `design/v3.1/` (sistema) e `design/v3.2/` (fechamento)
 - App: `app/` + `core/*` + `feature/*`
 
-![Login](docs/assets/fase1/01-login.png)
+![Chat](docs/assets/fase2/02-chat.png)
 
 ---
 
@@ -20,6 +21,7 @@ offline-first e notificações em tempo real.
 
 | Documento | O que tem |
 | --- | --- |
+| [`docs/08-fase-2.md`](docs/08-fase-2.md) | conversas, Room, WebSocket, fila offline e retry |
 | [`docs/07-fase-1.md`](docs/07-fase-1.md) | sessão, OTP, Keystore, contatos, perfil e verificações |
 | [`docs/06-fase-0.md`](docs/06-fase-0.md) | fundação: módulos, tema, navegação e Hilt |
 | [`docs/02-plano.md`](docs/02-plano.md) | escopo, arquitetura, backend, protocolo, roadmap |
@@ -53,7 +55,7 @@ O app de debug aponta para `http://10.0.2.2:8085/`. Login: qualquer telefone e c
 ./gradlew testDebugUnitTest
 ```
 
-Cobre rede (MockWebServer), sessão (AuthRepository), contatos e filtros da home.
+Cobre rede (MockWebServer), sessão (AuthRepository), contatos, filtros da home e contrato de mensagens.
 
 ## Estrutura
 
@@ -62,10 +64,12 @@ Kasiel-Messenger/
 ├── app/                        # Application, MainActivity, NavHost, chat, Hilt, network
 ├── core/
 │   ├── designsystem/           # tokens, tipografia, formas, avatar, status bar
-│   ├── network/                # Retrofit, OkHttp, DTOs, NetworkFactory
-│   └── data/                   # TokenStore (Keystore), AuthRepository, ContactsRepository
+│   ├── network/                # Retrofit, OkHttp, DTOs, NetworkFactory, KasielSocket
+│   ├── database/               # Room: conversas, mensagens e outbox
+│   └── data/                   # sessão, contatos, conversas, mensagens e SessionSync
 ├── feature/
 │   ├── auth/                   # telefone + OTP
+│   ├── chat/                   # histórico, envio, status e retry
 │   ├── conversations/          # Home + ViewModel + teste
 │   ├── contacts/               # contatos da API
 │   └── settings/               # ajustes, perfil, seletor de tema

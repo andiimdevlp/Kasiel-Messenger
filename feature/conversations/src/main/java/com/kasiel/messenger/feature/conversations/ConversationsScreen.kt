@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -48,14 +51,15 @@ import com.kasiel.messenger.core.designsystem.theme.kasielElevation
 
 @Composable
 fun ConversationsRoute(
-    onOpenChat: (id: String, name: String) -> Unit,
+    onOpenChat: (id: String) -> Unit,
     viewModel: ConversationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ConversationsScreen(
         state = state,
         onFilterSelected = viewModel::selectFilter,
-        onOpenChat = { conversation -> onOpenChat(conversation.id, conversation.name) },
+        onRetry = viewModel::refresh,
+        onOpenChat = { conversation -> onOpenChat(conversation.id) },
     )
 }
 
@@ -64,6 +68,7 @@ fun ConversationsScreen(
     state: ConversationsUiState,
     onFilterSelected: (ConversationFilter) -> Unit,
     onOpenChat: (Conversation) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val extras = KasielTheme.extra
@@ -147,17 +152,64 @@ fun ConversationsScreen(
             color = colors.surface,
             shadowElevation = kasielElevation(),
         ) {
-            LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
-                itemsIndexed(state.visible, key = { _, item -> item.id }) { index, conversation ->
-                    ConversationRow(
-                        conversation = conversation,
-                        onClick = { onOpenChat(conversation) },
-                    )
-                    if (index < state.visible.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 78.dp, end = 16.dp),
-                            color = colors.outlineVariant,
+            when {
+                state.loading && state.visible.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = colors.primary)
+                    }
+                }
+
+                state.error != null && state.visible.isEmpty() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = state.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
+                        Spacer(Modifier.height(16.dp))
+                        Button(onClick = onRetry) {
+                            Text("Tentar novamente")
+                        }
+                    }
+                }
+
+                state.visible.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Nenhuma conversa neste filtro.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
+                        itemsIndexed(state.visible, key = { _, item -> item.id }) { index, conversation ->
+                            ConversationRow(
+                                conversation = conversation,
+                                onClick = { onOpenChat(conversation) },
+                            )
+                            if (index < state.visible.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 78.dp, end = 16.dp),
+                                    color = colors.outlineVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

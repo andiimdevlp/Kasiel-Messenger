@@ -4,6 +4,12 @@ import com.kasiel.messenger.core.data.contacts.ContactsRepository
 import com.kasiel.messenger.core.network.KasielApi
 import com.kasiel.messenger.core.network.dto.AuthResponseDto
 import com.kasiel.messenger.core.network.dto.ContactsResponseDto
+import com.kasiel.messenger.core.network.dto.ConversationsResponseDto
+import com.kasiel.messenger.core.network.dto.MessageDto
+import com.kasiel.messenger.core.network.dto.MessagesResponseDto
+import com.kasiel.messenger.core.network.dto.ReadRequest
+import com.kasiel.messenger.core.network.dto.ReadResponse
+import com.kasiel.messenger.core.network.dto.SendMessageRequest
 import com.kasiel.messenger.core.network.dto.OtpChallengeDto
 import com.kasiel.messenger.core.network.dto.OtpRequest
 import com.kasiel.messenger.core.network.dto.UpdateProfileRequest
@@ -138,5 +144,29 @@ class AuthRepositoryTest {
                 UserDto(id = "u_pedro", name = "Pedro Costa", phone = "+55 11 99999-0001", online = false),
             ),
         )
+        override suspend fun conversations(): ConversationsResponseDto = ConversationsResponseDto()
+
+        override suspend fun messages(
+            conversationId: String,
+            after: Long,
+            limit: Int,
+        ): MessagesResponseDto = MessagesResponseDto()
+
+        override suspend fun sendMessage(
+            conversationId: String,
+            body: SendMessageRequest,
+        ): MessageDto = MessageDto(
+            id = "m1",
+            conversationId = conversationId,
+            senderId = "u_lucas",
+            body = body.body,
+            seq = 6,
+            clientMessageId = body.clientMessageId,
+        )
+
+        override suspend fun markRead(
+            conversationId: String,
+            body: ReadRequest,
+        ): ReadResponse = ReadResponse(seq = body.seq)
     }
 }

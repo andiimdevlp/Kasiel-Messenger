@@ -47,7 +47,7 @@ import kotlin.math.abs
 
 @Composable
 fun ContactsRoute(
-    onOpenChat: (id: String, name: String) -> Unit,
+    onOpenChat: (id: String) -> Unit,
     viewModel: ContactsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -62,7 +62,7 @@ fun ContactsRoute(
 private fun ContactsScreen(
     state: ContactsUiState,
     onRetry: () -> Unit,
-    onOpenChat: (String, String) -> Unit,
+    onOpenChat: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val extras = KasielTheme.extra
@@ -169,7 +169,7 @@ private fun ContactsScreen(
                         items(state.contacts, key = { it.id }) { contact ->
                             ContactRow(
                                 contact = contact,
-                                onClick = { onOpenChat(contact.id, contact.name) },
+                                onClick = { onOpenChat(contact.id) },
                             )
                             if (contact != state.contacts.last()) {
                                 HorizontalDivider(

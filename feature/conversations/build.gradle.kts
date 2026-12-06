@@ -38,6 +38,7 @@ dependencies {
     ksp("com.google.dagger:hilt-compiler:2.61")
 
     implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
 
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")

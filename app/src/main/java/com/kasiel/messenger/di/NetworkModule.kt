@@ -1,8 +1,10 @@
-package com.kasiel.messenger.di
+﻿package com.kasiel.messenger.di
 
 import com.kasiel.messenger.BuildConfig
 import com.kasiel.messenger.core.data.auth.TokenStore
 import com.kasiel.messenger.core.network.KasielApi
+import com.kasiel.messenger.core.network.KasielSocket
+import com.kasiel.messenger.core.network.RealtimeSource
 import com.kasiel.messenger.core.network.NetworkFactory
 import dagger.Module
 import dagger.Provides
@@ -48,11 +50,25 @@ object NetworkModule {
                 chain.proceed(request)
             }
             .addInterceptor(logging)
+            .pingInterval(30, TimeUnit.SECONDS)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .build()
     }
+
+    @Provides
+    @Singleton
+    fun provideRealtime(
+        client: OkHttpClient,
+        json: Json,
+        tokenStore: TokenStore,
+    ): RealtimeSource = KasielSocket(
+        client = client,
+        json = json,
+        baseUrl = BuildConfig.API_BASE_URL,
+        tokenProvider = tokenStore::currentAccessToken,
+    )
 
     @Provides
     @Singleton
