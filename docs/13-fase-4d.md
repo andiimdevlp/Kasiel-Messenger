@@ -47,7 +47,7 @@ início da Fase 5 (privacidade/publicação).
 | silenciar | nenhuma notificação |
 | dessilenciar | notificação recebida |
 | áudio/notificações/deep links | mantidos |
-| CI no GitHub | run #? verde |
+| CI no GitHub | run #19 verde (build + 18 testes) |
 
 ## 6. Limitações
 
