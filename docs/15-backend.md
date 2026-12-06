@@ -59,6 +59,7 @@ docker run --rm -p 8085:8085 kasiel-backend
 | recebimento | mensagem da Ana cheguei por WS |
 | anexo | POST + PUT + GET cobertos nos testes |
 | enquete | voto coberto nos testes |
+| CI no GitHub | run #23 verde (backend 3 + Android 18) |
 
 ## 5. Limitações
 
